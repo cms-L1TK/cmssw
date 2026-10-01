@@ -77,7 +77,7 @@ def sim5Config(process):
       L2L3D1 = cms.vint32(  1, 12, 13, 14 ),
       D1D2L2 = cms.vint32(  1, 13, 14 )
   )
-  process.TrackFindingTrackletSetup.Sim.SeedTypeOrder = ( 0, 1, 6, 4, 5, 7, 10, 11, 2, 8, 3, 9 )
+  process.TrackFindingTrackletSetup.Sim.SeedTypeOrder = ( 0, 2, 5, 4, 1, 7, 3, 6, 8, 9, 10, 11 )
   process.TrackFindingTrackletSetup.KF.NumSeed = 3
   process.StubAssociator.MaxZ0 = 30.
   process.StubAssociator.MaxD0 = 10.
