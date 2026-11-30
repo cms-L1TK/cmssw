@@ -496,15 +496,6 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
         // Then subtract next_in so that we take that into account
         if (iSeed_ == Seed::D1D2L2 && negdisk)
           mirrorRZWindowNegZ(settings_.NLONGVMBINS(), start_in, next_in, rzbinfirst_in, rzdiffmax_in);
-//         if (iSeed_ == Seed::D1D2L2 && negdisk) {  // if projecting from disk into layer in the negative z region
-//           start_in = settings_.NLONGVMBINS() - 1 - start_in - next_in;
-//           if (next_in)
-//             rzbinfirst_in = settings_.NLONGVMBINS() - (rzbinfirst_in + rzdiffmax_in - settings_.NLONGVMBINS());
-//           else
-//             rzbinfirst_in = settings_.NLONGVMBINS() - 1 - rzbinfirst_in - rzdiffmax_in;
-//           if (rzbinfirst_in < 0)
-//             rzbinfirst_in = 0;
-//         }
         int last_in = start_in + next_in;  // last large rz-bin projection
 
         // find the phi region where outer / inner stubs are expected, based on middle stub phi
@@ -586,15 +577,6 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
 
             if (iSeed_ == Seed::D1D2L2 && negdisk) 
               mirrorRZWindowNegZ(settings_.NLONGVMBINS(), start_in_pair, next_in_pair, rzbinfirst_in_pair, rzdiffmax_in_pair);
-//               {  // if projecting from disk into layer in the negative z region
-//               start_in_pair = settings_.NLONGVMBINS() - 1 - start_in_pair - next_in_pair;
-//               if (next_in_pair)
-//                 rzbinfirst_in_pair = settings_.NLONGVMBINS() - (rzbinfirst_in_pair + rzdiffmax_in_pair - settings_.NLONGVMBINS());
-//               else
-//                 rzbinfirst_in_pair = settings_.NLONGVMBINS() - 1 - rzbinfirst_in_pair - rzdiffmax_in_pair;
-//               if (rzbinfirst_in_pair < 0)
-//                 rzbinfirst_in_pair = 0;
-//             }
   
             trpdata.rzstart_in_pair_.push_back(start_in_pair);
             trpdata.rznext_in_pair_.push_back(next_in_pair);  
@@ -642,10 +624,8 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
               out_phi_region += nvm_out;
             else if (diff_reg == -1)
               out_phi_region += 2 * nvm_out;
-//             if (iSeed_ == Seed::L3L4L2 || iSeed_ == Seed::L5L6L4) {
             if (iSeed_ == Seed::L3L4L2 || iSeed_ == Seed::L5L6L4 || iSeed_ == Seed::L2L3D1) {
               if (std::abs(diff_reg) < 2 && usereg_out != -1 && !(usereg_out & (1 << out_phi_region))){
-//                 if (iSeed_ == Seed::L2L3D1) std::cout << "removing this region " << ivm << std::endl;
                 continue;
               }  
             }            
