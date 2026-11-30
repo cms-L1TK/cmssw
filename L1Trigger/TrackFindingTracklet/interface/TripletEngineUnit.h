@@ -145,6 +145,7 @@ namespace trklet {
     const TrackletLUT* pairphiwindow_;
 
     std::vector<int> innervmshift_;  // per inner VM memory: log2(middle fine-phi bins per VM bin)
+    std::vector<unsigned int> innervmrow_;  // per inner VM memory: log2(middle fine-phi bins per VM bin)
     
     std::tuple<const Stub*, const Stub*, const Stub*> candtriplet_, candtriplet__;
     bool goodtriplet_ = false;
