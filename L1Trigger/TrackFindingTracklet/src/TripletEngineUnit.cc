@@ -65,6 +65,7 @@ TripletEngineUnit::TripletEngineUnit(const Settings* const settings,
   // innervmrow[i] is the Settings row (0/1/2) that VMRouterCM used to bin memory i
   // (row 1 for the L3L4L2/L5L6L4 third layers, row 2 for the L2L3D1/D1D2L2 ones).
   assert(innervmrow.size() == innervmstubs_.size());
+  innervmrow_ = innervmrow;         
   innervmshift_.clear();
   innervmshift_.reserve(innervmrow.size());
   for (unsigned int row : innervmrow) {
@@ -130,6 +131,9 @@ void TripletEngineUnit::step(std::vector<L1StubTriplet>& foundtriplets, unsigned
   // get inner and outer projected stub for certain next value
   int ibin_out = trpdata_.start_out_ + next_out_; // this is the coarse bin
   const VMStubTE& outervmstub = outervmstubs_[outmem_]->getVMStubTEBinned(ibin_out, istub_out_);
+//   if (outervmstub.stub()->layerdisk() >= N_LAYER)
+//     std::cout << "BENDBITS seed " << iSeed_ << " PS " << outervmstub.stub()->isPSmodule()
+//             << " nbits " << outervmstub.bend().nbits() << std::endl;
 
   int rzbin_out = (outervmstub.vmbits().value() & (settings_->NLONGVMBINS() - 1));
   if (trpdata_.start_out_ != ibin_out)  // if looking at the "next" bin
@@ -142,13 +146,22 @@ void TripletEngineUnit::step(std::vector<L1StubTriplet>& foundtriplets, unsigned
   FPGAWord ifinephiouter = outervmstub.finephi();
   assert(ifinephiouter == outervmstub.finephi()); // not sure why it is needed
   // retrieve lut value: first calculate the phi value, as done in TrackletLUT
-  int outerfinephi = iAllStub_ * (1 << (nbitsfinephi_ - settings_->nbitsallstubs(outervmstub.stub()->layerdisk()))) +
-                     phi_out_ * (1 << settings_->nfinephi(1, iSeed_)) + ifinephiouter.value();
-                     
-  if (phi_out_ >= 2 * settings_->nvmte(1, iSeed_))                     
-      outerfinephi = iAllStub_ * (1 << (nbitsfinephi_ - settings_->nbitsallstubs(outervmstub.stub()->layerdisk()))) +
-                     (phi_out_ - 24) * (1 << settings_->nfinephi(1, iSeed_)) + ifinephiouter.value(); // 24 = 3 * settings_.nvmte(1, iSeed) 
+  const int nfinephi_out = settings_->nfinephi(1, iSeed_);
+  const int shiftout = nbitsfinephi_ - settings_->nbitsallstubs(layerdisk2_) - settings_->nbitsvmte(1, iSeed_) - nfinephi_out;
+  int outerfinephi = ((((int)outervmstubs_[outmem_]->phibin() - 1) << nfinephi_out) + (int)ifinephiouter.value()) << shiftout;
 
+//   int outerfinephi = iAllStub_ * (1 << (nbitsfinephi_ - settings_->nbitsallstubs(outervmstub.stub()->layerdisk()))) +
+//                      phi_out_ * (1 << settings_->nfinephi(1, iSeed_)) + ifinephiouter.value();
+// 
+//   if (phi_out_ >= 2 * settings_->nvmte(1, iSeed_))                     
+//       outerfinephi = iAllStub_ * (1 << (nbitsfinephi_ - settings_->nbitsallstubs(outervmstub.stub()->layerdisk()))) +
+//                      (phi_out_ - 24) * (1 << settings_->nfinephi(1, iSeed_)) + ifinephiouter.value(); // 24 = 3 * settings_.nvmte(1, iSeed) 
+
+//   debugging issue with phi fine bins
+  const FPGAWord& pc = outervmstub.stub()->phicorr();
+  int truefine = pc.bits(pc.nbits() - nbitsfinephi_, nbitsfinephi_);  // same definition as middlefinephi
+  if (truefine != outerfinephi) std::cout << "FINEPHI_MISMATCH seed " << iSeed_ << " " << truefine << " " << outerfinephi << std::endl;
+                     
   int idphi_out = outerfinephi - trpdata_.middlefinephi_;
   bool inrange_out = true;
   if (iSeed_ == 8 || iSeed_ == 9) {
@@ -212,15 +225,23 @@ void TripletEngineUnit::step(std::vector<L1StubTriplet>& foundtriplets, unsigned
   n_triplets_tested_++;
   int ibin_in = trpdata_.start_in_ + next_in_;
   const VMStubTE& innervmstub = innervmstubs_[inmem_]->getVMStubTEBinned(ibin_in, istub_in_);
+//   if (innervmstub.stub()->layerdisk() >= N_LAYER)
+//     std::cout << "INNER BENDBITS seed " << iSeed_ << " PS " << innervmstub.stub()->isPSmodule()
+//             << " nbits " << innervmstub.bend().nbits() << std::endl;
 
   // info for phi / bend cuts on inner
   FPGAWord ifinephiinner = innervmstub.finephi();
   assert(ifinephiinner == innervmstub.finephi());
-  int innerfinephi = iAllStub_ * (1 << (nbitsfinephi_ - settings_->nbitsallstubs(innervmstub.stub()->layerdisk()))) +
-                     phi_in_ * (1 << settings_->nfinephi(1, iSeed_)) + ifinephiinner.value();
-  if (phi_in_ >= 2 * settings_->nvmte(1, iSeed_))                     
-      innerfinephi = iAllStub_ * (1 << (nbitsfinephi_ - settings_->nbitsallstubs(innervmstub.stub()->layerdisk()))) +
-                     (phi_in_ - 24) * (1 << settings_->nfinephi(1, iSeed_)) + ifinephiinner.value(); // 24 = 3 * settings_.nvmte(1, iSeed) 
+//   int innerfinephi = iAllStub_ * (1 << (nbitsfinephi_ - settings_->nbitsallstubs(innervmstub.stub()->layerdisk()))) +
+//                      phi_in_ * (1 << settings_->nfinephi(1, iSeed_)) + ifinephiinner.value();
+//   if (phi_in_ >= 2 * settings_->nvmte(1, iSeed_))                     
+//       innerfinephi = iAllStub_ * (1 << (nbitsfinephi_ - settings_->nbitsallstubs(innervmstub.stub()->layerdisk()))) +
+//                      (phi_in_ - 24) * (1 << settings_->nfinephi(1, iSeed_)) + ifinephiinner.value(); // 24 = 3 * settings_.nvmte(1, iSeed) 
+
+  const unsigned int row = innervmrow_[inmem_];   
+  const int nfinephi_in = settings_->nfinephi(row, iSeed_);
+  const int shiftin = nbitsfinephi_ - settings_->nbitsallstubs(layerdisk3_) - settings_->nbitsvmte(row, iSeed_) - nfinephi_in;
+  int innerfinephi = ((((int)innervmstubs_[inmem_]->phibin() - 1) << nfinephi_in) + (int)ifinephiinner.value()) << shiftin;
 
   int idphi_in = innerfinephi - trpdata_.middlefinephi_;
   bool inrange_in = true;
