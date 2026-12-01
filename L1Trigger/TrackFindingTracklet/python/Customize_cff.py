@@ -79,6 +79,10 @@ def sim5Config(process):
   )
   process.TrackFindingTrackletSetup.Sim.SeedTypeOrder = ( 0, 1, 6, 4, 5, 7, 10, 11, 2, 8, 3, 9 )
   process.TrackFindingTrackletSetup.KF.NumSeed = 3
+  process.StubAssociator.MaxZ0 = 30.
+  process.StubAssociator.MaxD0 = 10.
+  process.StubAssociator.MaxVertR = 10.
+  process.StubAssociator.MaxVertZ = 60.
 
 # configures prompt track finding followed by Track Processing sim w 4 param fit
 def sim4Config(process):

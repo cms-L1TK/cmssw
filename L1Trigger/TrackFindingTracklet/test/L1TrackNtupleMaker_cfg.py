@@ -195,13 +195,12 @@ elif (L1TRKALGO == 'HYBRID_SIM'):
     process.load( 'L1Trigger.TrackFindingTracklet.Analyzer_cff' )
     process.load( 'SimTracker.TrackTriggerAssociation.StubAssociator_cff' )
     from L1Trigger.TrackFindingTracklet.Customize_cff import *
+    sim4Config( process )
     NHELIXPAR = 4
     L1TRK_NAME  = "ProducerSim"
     L1TRK_LABEL = process.TrackFindingTrackletProducer_params.BranchTTTracks.value()
     L1TRUTH_NAME = "TTTrackAssociatorFromPixelDigis"
     process.TTTrackAssociatorFromPixelDigis.TTTracks = cms.VInputTag( cms.InputTag(L1TRK_NAME, L1TRK_LABEL) )
-    from L1Trigger.TrackFindingTracklet.Customize_cff import *
-    sim4Config( process )
     process.Sim = cms.Sequence(process.L1THybridTracks + process.ProducerSim)
     process.TTTracksEmulationWithTruth = cms.Path(process.Sim + process.TrackTriggerAssociatorTracks + process.AnalyzerTracklet + process.AnalyzerSim)
     process.TTTracksEmulation = cms.Path(process.Sim)
@@ -212,20 +211,12 @@ elif (L1TRKALGO == 'HYBRID_SIM_DISPLACED'):
     process.load( 'L1Trigger.TrackFindingTracklet.Analyzer_cff' )
     process.load( 'SimTracker.TrackTriggerAssociation.StubAssociator_cff' )
     from L1Trigger.TrackFindingTracklet.Customize_cff import *
+    sim5Config( process )
     NHELIXPAR = 5
-    TRACKLET_NAME  = "l1tTTTracksFromExtendedTrackletEmulation"
-    TRACKLET_LABEL = "Level1TTTracks"
     L1TRK_NAME  = "ProducerSim"
     L1TRK_LABEL = process.TrackFindingTrackletProducer_params.BranchTTTracks.value()
     L1TRUTH_NAME = "TTTrackAssociatorFromPixelDigisExtended"
     process.TTTrackAssociatorFromPixelDigisExtended.TTTracks = cms.VInputTag( cms.InputTag(L1TRK_NAME, L1TRK_LABEL) )
-    process.AnalyzerTracklet.InputTag = cms.InputTag(TRACKLET_NAME, TRACKLET_LABEL)
-    process.StubAssociator.MaxZ0 = 30.
-    process.StubAssociator.MaxD0 = 10.
-    process.StubAssociator.MaxVertR = 10.
-    process.StubAssociator.MaxVertZ = 60.
-    from L1Trigger.TrackFindingTracklet.Customize_cff import *
-    sim5Config( process )
     process.Sim = cms.Sequence(process.L1TExtendedHybridTracks + process.ProducerSim)
     process.TTTracksEmulationWithTruth = cms.Path(process.Sim + process.L1TExtendedHybridTracksWithAssociators + process.AnalyzerTracklet + process.AnalyzerSim)
     process.TTTracksEmulation = cms.Path(process.Sim)
