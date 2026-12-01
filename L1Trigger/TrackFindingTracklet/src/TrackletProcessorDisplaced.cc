@@ -52,33 +52,9 @@ TrackletProcessorDisplaced::TrackletProcessorDisplaced(string name, Settings con
   // set layer/disk types based on input seed name
   initLayerDisksandISeedDisp(layerdisk1_, layerdisk2_, layerdisk3_, iSeed_);
 
-  // find the maximum deltaPhi (assuming max d0 of XX) expected for stubs in the seed
-//   double rmiddle = -1.0;
-//   double router  = -1.0;
-//   double rinner  = -1.0;
-// 
-//   if (iSeed_ == Seed::L3L4L2 || iSeed_ == Seed::L5L6L4) {
-//     rmiddle = settings_.rmean(layerdisk1_); // middle
-//     router  = settings_.rmean(layerdisk2_); // outer
-//     rinner  = settings_.rmean(layerdisk3_); // inner
-//   } else {
-// //   add missing seeds 10 and 11
-//   } 
 //   rmin and rmax correspond to the radius of the two layers/disks of the seed 
 //   dphimax (in radians) is the max delta phi between the two stubs of the pair to form that seed in order to satisfy the min pt cut (maxrinv)
   const double rinv = settings_.rinvmaxDisplaced(); // assuming charge = 1
-//   // FIXME: max/min d0 to be configurable
-//   std::vector<float> d0_vals = linspace(-10,10,101);
-//   double dphimax_out = compute_dphimax(d0_vals, rinv, rmiddle, router);
-//   double dphimax_in = compute_dphimax(d0_vals, rinv, rinner, rmiddle);
-// 
-// //   if (iSeed_ == Seed::L5L6L4) std::cout << dphimax_out << " " << dphimax_in << std::endl;
-//   // number of fine phi bins in sector for the outer/inner layer
-//   nbitsfinephiouterdiff_ = compute_nfinephibins(layerdisk2_,iSeed_, dphimax_out);
-//   nbitsfinephiinnerdiff_ = compute_nfinephibins(layerdisk3_,iSeed_, dphimax_in);
-// 
-//   if (iSeed_ == Seed::L2L3D1) std::cout << dphimax_out << " " << dphimax_in << " "<<  nbitsfinephiouterdiff_ << " " << nbitsfinephiinnerdiff_ <<  std::endl;
-
   // find the maximum deltaPhi (assuming max d0 of XX) expected for stubs in the seed.
   // For layers the r range is a single value (rmean); for disks it is a range.
   double rmid_min = -1.0, rmid_max = -1.0;  // middle (layerdisk1_)
@@ -519,6 +495,28 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
         int usereg_in = -1;
         if (iSeed_ == Seed::L3L4L2 || iSeed_ == Seed::L5L6L4) 
           usereg_in = useInnerRegiontable_.lookup(useregindex);
+        else if (iSeed_ == Seed::L2L3D1) { // new 
+          // D1 projection: the inner region table has 3 r bits (8 bins over [40, rmaxdisk], same binning as the VM router).
+          // OR over all r bins covered by the projection window. Bit 2 of start_in is the z sign: mask it.
+          // this option is looser because it accounts for the OR of all bins
+//           const int nfine = 1 << NFINERZBITS;                                  // 8 fine bins per coarse bin
+//           const int fine_first = ((start_in & 3) * nfine) + rzbinfirst_in;
+//           int fine_last = fine_first + rzdiffmax_in;
+//           if (rzdiffmax_in >= nfine - 1)                                       // saturated: open to end of last coarse bin
+//             fine_last = ((start_in & 3) + next_in + 1) * nfine - 1;
+//           fine_last = std::min(fine_last, 4 * nfine - 1);                      // 4 coarse bins per z side
+//           const int ir_first = fine_first >> (NFINERZBITS - 1);                // 2 coarse bits + top fine bit
+//           const int ir_last  = fine_last  >> (NFINERZBITS - 1);
+//           usereg_in = 0;
+//           for (int ir = ir_first; ir <= ir_last; ir++)
+//             usereg_in |= useInnerRegiontable_.lookup((useregindex << 3) + ir);
+          // this option is tighter and similar to what is done in the prompt, it only consider the first r bin 
+          // could cut away some efficiency (however it should help more with truncation?). to be checked against option above
+          constexpr unsigned int nrbits = 3;
+          const int ir = ((start_in & ((1 << (nrbits - 1)) - 1)) << 1) + (rzbinfirst_in >> (NFINERZBITS - 1));
+          usereg_in = useInnerRegiontable_.lookup((useregindex << nrbits) + ir);
+  
+        }
 
         // fill trpdata with projection info of middle stub
         trpdata.stub_ = stub;
@@ -598,23 +596,7 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
         for (int ibin_out = start_out; ibin_out <= last_out; ibin_out++) {
           for (unsigned int outmem = 0; outmem < outervmstubs_.size(); outmem++) {
             // for each memory, check if its phi region is compatible 
-//             unsigned int out_phi_region = (outervmstubs_[outmem]->phibin() - 1) - (outervmstubs_[outmem]->getName()[11] - 'A') * 8;
-//             if (iSeed_ == Seed::L3L4L2 || iSeed_ == Seed::L5L6L4) {
-//               char mem_reg_out  = outervmstubs_[outmem]->getName()[11];
-//               char mem_reg_mid = middleallstubs_[midmem]->getName()[8];
-// 
-//               int diff_reg = mem_reg_out - mem_reg_mid;
-//               if (diff_reg == 1) 
-//                   out_phi_region += 8; // FIXME: not use hardcoded number
-//               else if (diff_reg == -1) 
-//                   out_phi_region += 16;
-//               if (std::abs(diff_reg) < 2){
-//                 if (usereg_out != -1 && !(usereg_out & (1 << out_phi_region))) {
-//                   continue;
-//                 }  
-//               }  
-//             }
-            // change region computation, not based on memory name, would not work for seed 10 and 11
+            // region computation not based on memory name, would not work for seed 10 and 11
             const unsigned int nbitsvm_out = settings_.nbitsvmte(outervmrow_[outmem], iSeed_);
             const unsigned int nvm_out = 1u << nbitsvm_out;
             const int ivm = static_cast<int>(outervmstubs_[outmem]->phibin()) - 1;  // global VM bin in sector
@@ -638,21 +620,22 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
               trpdata.projbin_out_.emplace_back(tuple<int, int, int, int>(ibin_out - start_out, outmem, nstubs_out, out_phi_region));
           }
         }
+
         unsigned int max_nstubs = 0;        
         unsigned int max_nbins  = 0;        
         for (int ibin_in = start_in; ibin_in <= last_in; ibin_in++) {
           for (unsigned int inmem = 0; inmem < innervmstubs_.size(); inmem++) {
             // for each memory, check if its phi region is compatible 
-            unsigned int in_phi_region = (innervmstubs_[inmem]->phibin() - 1) - (innervmstubs_[inmem]->getName()[11] - 'A') * 8;
-            if (iSeed_ == Seed::L3L4L2 || iSeed_ == Seed::L5L6L4) {
-              char mem_reg_in  = innervmstubs_[inmem]->getName()[11];
-              char mem_reg_mid = middleallstubs_[midmem]->getName()[8];
-
-              int diff_reg = mem_reg_in - mem_reg_mid;
-              if (diff_reg == 1) 
-                  in_phi_region += 8;
-              else if (diff_reg == -1) 
-                  in_phi_region += 16;
+            const unsigned int nbitsvm_in = settings_.nbitsvmte(innervmrow_[inmem], iSeed_);   // 3 for 8/9 (row 1), 2 for seed 10 (row 2)
+            const unsigned int nvm_in = 1u << nbitsvm_in;
+            const int ivm = static_cast<int>(innervmstubs_[inmem]->phibin()) - 1;             // global VM bin in sector
+            const int diff_reg = (ivm >> nbitsvm_in) - static_cast<int>(iAllStub_);
+            unsigned int in_phi_region = ivm & (nvm_in - 1);
+            if (diff_reg == 1) 
+                in_phi_region += nvm_in;
+            else if (diff_reg == -1) 
+                in_phi_region += 2 * nvm_in;
+            if (iSeed_ == Seed::L3L4L2 || iSeed_ == Seed::L5L6L4 || iSeed_ == Seed::L2L3D1) {
               if (std::abs(diff_reg) < 2){
                 if (usereg_in != -1 && !(usereg_in & (1 << in_phi_region))) {
                   continue;

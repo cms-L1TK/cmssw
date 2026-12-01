@@ -349,7 +349,6 @@ void TrackletLUT::initTPlut(bool fillOrig,
   bool isExtendedSeed = (iSeed == Seed::L3L4L2 || iSeed == Seed::L5L6L4 || iSeed == Seed::L2L3D1 || iSeed == Seed::D1D2L2) ? 1 : 0;
 
   unsigned int nbendbitsorig = isPSorig ? N_BENDBITS_PS : N_BENDBITS_2S;
-  unsigned int nbendbitsproj = isPSproj ? N_BENDBITS_PS : N_BENDBITS_2S;
 
   double z0 = settings_.z0cut();
   if (isExtendedSeed)
@@ -391,6 +390,16 @@ void TrackletLUT::initTPlut(bool fillOrig,
         rproj[1] = settings_.rmean(layerdisk2);
       }
 
+      // Projections into a disk for the extended seeds (L2L3D1 third stub in D1, D1D2L2 outer stub in D2):
+      // the disk has both PS and 2S modules, so the projected-stub table (fillOrig = false) is filled
+      // for both sensor types, with the PS flag as an extra index bit and a 4-bit bend slot:
+      //   index = ((((idphi << projrbits) + ir) << 1) + isPS) << N_BENDBITS_2S) + bend
+      // PS entries use bend codes 0..7 only, the other 8 slots are false.
+      const bool splitPS = isExtendedSeed && !fillOrig && layerdisk2 >= N_LAYER;
+      for (int ips = 0; ips < (splitPS ? 2 : 1); ips++) {
+      const bool psproj = splitPS ? (ips == 1) : isPSproj;
+      const unsigned int nbendbitsprojps = psproj ? N_BENDBITS_PS : N_BENDBITS_2S;
+
       //Determine bend cuts using geometry
       std::vector<std::array<double, 2>> bend_cuts_orig;
       std::vector<std::array<double, 2>> bend_cuts_proj;
@@ -405,30 +414,30 @@ void TrackletLUT::initTPlut(bool fillOrig,
           std::array<double, 2> tan_range = {{0, proj_tan_max}};
 
           // find all the sensor modules lying between 0 and tan_theta = tan_max
-          smproj = getSensorModules(layerdisk2, isPSproj, isExtendedSeed, tan_range);
+          smproj = getSensorModules(layerdisk2, psproj, isExtendedSeed, tan_range);
           smorig = getSensorModules(layerdisk1, isPSorig, isExtendedSeed, tan_range);
 
-        } else if (iSeed == Seed::L1D1 || iSeed == Seed::L2D1) {
+        } else {
+          // projection into a disk: L1D1, L2D1, D1D2, D3D4,
+          // L2L3D1 third stub (L2 -> D1), D1D2L2 outer stub (D1 -> D2)
           double proj_tan_min = tan_theta(rproj[1], settings_.zmindisk(layerdisk2 - N_LAYER), z0, false);
           double proj_tan_max = tan_theta(rproj[0], settings_.zmaxdisk(layerdisk2 - N_LAYER), z0, true);
 
-          smproj = getSensorModules(layerdisk2, isPSproj, isExtendedSeed, {{proj_tan_min, proj_tan_max}});
-          std::array<double, 2> tan_range = getTanRange(smproj);
-          smorig = getSensorModules(layerdisk1, isPSorig, isExtendedSeed, tan_range);
-
-        } else {  // D1D2 D3D4
-
-          double proj_tan_min = tan_theta(rproj[1], settings_.zmindisk(layerdisk2 - N_LAYER), z0, false);
-          double proj_tan_max = tan_theta(rproj[0], settings_.zmaxdisk(layerdisk2 - N_LAYER), z0, true);
-
-          smproj = getSensorModules(layerdisk2, isPSproj, isExtendedSeed, {{proj_tan_min, proj_tan_max}});
+          if (isExtendedSeed && fillOrig) {
+            // orig table: the projected disk holds PS and 2S modules, use both to define the tan(theta) range
+            smproj = getSensorModules(layerdisk2, true, isExtendedSeed, {{proj_tan_min, proj_tan_max}});
+            auto sm2S = getSensorModules(layerdisk2, false, isExtendedSeed, {{proj_tan_min, proj_tan_max}});
+            smproj.insert(smproj.end(), sm2S.begin(), sm2S.end());
+          } else {
+            smproj = getSensorModules(layerdisk2, psproj, isExtendedSeed, {{proj_tan_min, proj_tan_max}});
+          }
 
           std::array<double, 2> tan_range = getTanRange(smproj);
           smorig = getSensorModules(layerdisk1, isPSorig, isExtendedSeed, tan_range);
         }
 
         bend_cuts_orig = getBendCut(layerdisk1, smorig, isPSorig, settings_.bendcutTE(iSeed, true));
-        bend_cuts_proj = getBendCut(layerdisk2, smproj, isPSproj, settings_.bendcutTE(iSeed, false));
+        bend_cuts_proj = getBendCut(layerdisk2, smproj, psproj, settings_.bendcutTE(iSeed, false));
 
       } else {
         for (int ibend = 0; ibend < (1 << nbendbitsorig); ibend++) {
@@ -436,9 +445,9 @@ void TrackletLUT::initTPlut(bool fillOrig,
           double cut = settings_.bendcutte(ibend, layerdisk1, isPSorig);
           bend_cuts_orig.push_back({{mid, cut}});
         }
-        for (int ibend = 0; ibend < (1 << nbendbitsproj); ibend++) {
-          double mid = settings_.benddecode(ibend, layerdisk2, isPSproj);
-          double cut = settings_.bendcutte(ibend, layerdisk2, isPSproj);
+        for (int ibend = 0; ibend < (1 << nbendbitsprojps); ibend++) {
+          double mid = settings_.benddecode(ibend, layerdisk2, psproj);
+          double cut = settings_.bendcutte(ibend, layerdisk2, psproj);
           bend_cuts_proj.push_back({{mid, cut}});
         }
       }
@@ -481,7 +490,9 @@ void TrackletLUT::initTPlut(bool fillOrig,
                                                    : rinv(0.0, dphi[i2], rproj[i3], rorig);
 
           const double pitchorig = (rorig < settings_.rcrit()) ? settings_.stripPitch(true) : settings_.stripPitch(false);
-          const double pitchproj = (rproj[i3] < settings_.rcrit()) ? settings_.stripPitch(true) : settings_.stripPitch(false);
+          // disk projection split by sensor type: pitch from the module type, not from r < rcrit
+          const double pitchproj = splitPS ? settings_.stripPitch(psproj)
+                                           : ((rproj[i3] < settings_.rcrit()) ? settings_.stripPitch(true) : settings_.stripPitch(false));
 
           for (int id0 = 0; id0 < nd0; id0++) {
             const double d0 = (nd0 == 1) ? 0.0 : -d0max + 2.0 * d0max * id0 / (nd0 - 1);
@@ -535,10 +546,17 @@ void TrackletLUT::initTPlut(bool fillOrig,
           table_.push_back(passorig && passptcut);
         }
       } else {
-        for (int ibend = 0; ibend < (1 << nbendbitsproj); ibend++) {
-          double bendminfac = (isPSproj and (ibend == 2 or ibend == 3)) ? bendfac : 1.0;
-          double bendmaxfac = (isPSproj and (ibend == 6 or ibend == 5)) ? bendfac : 1.0;
+        // bend slot: always 4 bits when split by sensor type, otherwise the natural width
+        const unsigned int nbendslots = splitPS ? N_BENDBITS_2S : nbendbitsprojps;
+        for (int ibend = 0; ibend < (1 << nbendslots); ibend++) {
+          if (ibend >= (1 << nbendbitsprojps)) {  // unused PS slots
+            table_.push_back(false);
+            continue;
+          }
+          double bendminfac = (psproj and (ibend == 2 or ibend == 3)) ? bendfac : 1.0;
+          double bendmaxfac = (psproj and (ibend == 6 or ibend == 5)) ? bendfac : 1.0;
 
+          // no module of this type in this r bin: getBendCut returns cut < 0, so passproj is false
           double mid = bend_cuts_proj.at(ibend)[0];
           double cut = bend_cuts_proj.at(ibend)[1];
 
@@ -547,6 +565,7 @@ void TrackletLUT::initTPlut(bool fillOrig,
           table_.push_back(passproj && passptcut);
         }
       }
+      }  // end loop on PS / 2S (ips)
     }
   }
 
@@ -619,6 +638,7 @@ void TrackletLUT::initTPregionlut(unsigned int iSeed,
             if (nirbits > 0)  // disk projections, prompt and displaced
               idphi1 = (idphi << nirbits) + ir;
             int ptinnerindexnew = (idphi1 << nbendbitsinner) + innerbend;
+//             match = match || (inrange );
             match = match || (inrange && tplutinner.lookup(ptinnerindexnew));
           }
           if (match) {
@@ -632,7 +652,6 @@ void TrackletLUT::initTPregionlut(unsigned int iSeed,
   }
 
   positive_ = false;
-//   nbits_ = 8;
   nbits_ = isExtendedSeed ? max_n_regions : 8;  // extended table carries 3*nvmte region bits (prompt unchanged)
   char cTP = 'A' + iTP;
 
