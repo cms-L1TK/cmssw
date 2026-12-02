@@ -485,9 +485,9 @@ namespace trklet {
       C01_ = -(seed_[1]->H_ * seed_[0]->v0_ + seed_[0]->H_ * seed_[1]->v0_) / dH2;
       C11_ = (std::pow(seed_[1]->H_, 2) * seed_[0]->v0_ + std::pow(seed_[0]->H_, 2) * seed_[1]->v0_) / dH2;
     } else {  // triplets
-      const std::vector<double> denumP = {(seed_[0]->m0_ - seed_[1]->m0_) * (seed_[0]->m0_ - seed_[2]->m0_),
-                                          (seed_[1]->m0_ - seed_[0]->m0_) * (seed_[1]->m0_ - seed_[2]->m0_),
-                                          (seed_[2]->m0_ - seed_[0]->m0_) * (seed_[2]->m0_ - seed_[1]->m0_)};
+      const std::vector<double> denumP = {(seed_[0]->H_ - seed_[1]->H_) * (seed_[0]->H_ - seed_[2]->H_),
+                                          (seed_[1]->H_ - seed_[0]->H_) * (seed_[1]->H_ - seed_[2]->H_),
+                                          (seed_[2]->H_ - seed_[0]->H_) * (seed_[2]->H_ - seed_[1]->H_)};
       const std::vector<double> denumC = {
           std::pow(seed_[0]->H_ - seed_[1]->H_, 2) * std::pow(seed_[0]->H_ - seed_[2]->H_, 2),
           std::pow(seed_[1]->H_ - seed_[0]->H_, 2) * std::pow(seed_[1]->H_ - seed_[2]->H_, 2),
