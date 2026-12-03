@@ -9,7 +9,6 @@
 #include "FWCore/MessageLogger/interface/MessageLogger.h"
 #include "FWCore/Utilities/interface/Exception.h"
 #include "DataFormats/Math/interface/deltaPhi.h"
-#include "L1Trigger/TrackFindingTracklet/interface/L1StubTripletBuilder.h"
 
 #include <utility>
 #include <tuple>
@@ -122,7 +121,6 @@ TrackletProcessorDisplaced::TrackletProcessorDisplaced(string name, Settings con
   TCIndex_ = (iSeed_ << settings.nbitsseed()) + iTC_;
 
   maxStep_ = settings_.maxStep("TPD");
-//  maxStep_ = 108;
 }
 
 void TrackletProcessorDisplaced::addOutputProjection(TrackletProjectionsMemory*& outputProj, MemoryBase* memory) {
@@ -239,7 +237,7 @@ void TrackletProcessorDisplaced::addInput(MemoryBase* memory, string input) {
   throw cms::Exception("BadConfig") << __FILE__ << " " << __LINE__ << " Could not find input : " << input;
 }
 
-void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, double phimax, std::vector<L1StubTriplet>& foundtriplets_, std::vector<L1StubTriplet>& acceptedtriplets_) {
+void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, double phimax) {
 
   phimin_ = phimin;
   phimax_ = phimax;
@@ -289,15 +287,10 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
   bool goodtrpdata___ = false;
 
   bool trpbuffernearfull;
-  // for debugging
-//   unsigned int nsteps = 0;
-  unsigned int nrej_rinv = 0, nrej_z0 = 0, nrej_d0 = 0, nrej_phicrit = 0, nrej_only_rinv = 0, nrej_only_z0 = 0, nrej_only_d0 = 0;
 
   for (unsigned int istep = 0; istep < maxStep_; istep++) {
     CircularBuffer<TrpEData>& trpdatabuffer = std::get<0>(trpbuffer_);
     trpbuffernearfull = trpdatabuffer.nearfull();
-
-//     nsteps = istep + 1;
 
     //
     // First block here checks if there is a trpunit with data that should be used
@@ -306,15 +299,11 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
 
     // set pointer to the last filled trpunit
     TripletEngineUnit* trpunitptr = nullptr;
-    int count_trpunits_block1 = 0;
-    int the_trpunit_being_read = 0;    
     for (auto& trpunit : trpunits_) {
       trpunit.setNearFull();
       if (!trpunit.empty()) {
         trpunitptr = &trpunit;
-        the_trpunit_being_read = count_trpunits_block1;
       }
-      count_trpunits_block1++;      
     }
 
     if (trpunitptr != nullptr) {
@@ -334,8 +323,6 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
         edm::LogVerbatim("Tracklet") << "TrackletProcessorDisplaced execute " << getName() << "[" << iSector_ << "]";
       }
 
-      L1StubTriplet myTripletNow = makeL1StubTriplet(innerFPGAStub, middleFPGAStub, outerFPGAStub, iSector, iTC_, the_trpunit_being_read);
-
       // check if the seed made from the 3 stubs is valid
       bool accept = false;
       if (iSeed_ == Seed::L3L4L2 || iSeed_ == Seed::L5L6L4)
@@ -345,20 +332,20 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
       else if (iSeed_ == Seed::D1D2L2)
         accept = DDLSeeding(innerFPGAStub, innerStub, middleFPGAStub, middleStub, outerFPGAStub, outerStub);
 
-      if (!accept && (iSeed_ == Seed::L3L4L2 || iSeed_ == Seed::L5L6L4)) {
-        int r = lastReject_;
-        bool rinvbad = r & 1, z0bad = r & 2, d0bad = r & 12, phicritbad = r & 16;
-        nrej_rinv += rinvbad;
-        nrej_z0 += z0bad;
-        nrej_d0 += d0bad;
-        nrej_phicrit += phicritbad;
-        nrej_only_rinv += (rinvbad && !z0bad && !d0bad);
-        nrej_only_z0 += (z0bad && !rinvbad && !d0bad);
-        nrej_only_d0 += (d0bad && !rinvbad && !z0bad);
-      }
+//       if (!accept && (iSeed_ == Seed::L3L4L2 || iSeed_ == Seed::L5L6L4)) {
+//         int r = lastReject_;
+//         bool rinvbad = r & 1, z0bad = r & 2, d0bad = r & 12, phicritbad = r & 16;
+//         nrej_rinv += rinvbad;
+//         nrej_z0 += z0bad;
+//         nrej_d0 += d0bad;
+//         nrej_phicrit += phicritbad;
+//         nrej_only_rinv += (rinvbad && !z0bad && !d0bad);
+//         nrej_only_z0 += (z0bad && !rinvbad && !d0bad);
+//         nrej_only_d0 += (d0bad && !rinvbad && !z0bad);
+//       }
 
       if (accept) {
-        acceptedtriplets_.push_back(myTripletNow);
+//         acceptedtriplets_.push_back(myTripletNow);
         countsel++;
       }
       
@@ -385,7 +372,7 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
         trpunit.init(std::get<0>(trpbuffer_).read());
         notemptytrpbuffer = false;  //prevent initializing another triplet engine unit
       }
-      trpunit.step(foundtriplets_, iSector, iTC_, count_trpunits);
+      trpunit.step();
       count_trpunits++;            
     }
 
@@ -665,15 +652,6 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
         }
       }
 
-//       if (iSeed_ == 8) 
-//         std::cout << iTC_ << "," << istub << "," 
-//                   << count_nstubs_out << "," << count_nstubs_in << ","
-//                   << count_nmems_out << "," << count_nmems_in 
-// // //                   << stub->zapprox() << "," << stub->rapprox() << "," 
-// // //                   << stub->phiapprox(0.,0.) << "," << stub->bend().value() << ","
-// // //                   << (const void*)stub << "," << (const void*)stub->l1tstub() << ","
-// // //                   << middleallstubs_[midmem]->getName() 
-//                   << std::endl;
       istub++;
       if (istub >= middleallstubs_[midmem]->nStubs()) {
         istub = 0;
@@ -717,42 +695,7 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
   if (settings_.writeMonitorData("TPD")) {
     globals_->ofstream("trackletprocessordisplaced.txt")
         << getName() << " " << countall << " " << countsel << std::endl;
-  }
-  
-  if (iSeed_ == Seed::L3L4L2 ) {
-    unsigned int tested = 0, skippedbad = 0, rejouter = 0, rejouterpairbend = 0, nrejpair = 0, nrejinner = 0, nrejinnermempair = 0;
-    int itrp = 0;
-    for (const auto& u : trpunits_) {
-      tested += u.nTested();
-      skippedbad += u.nSkippedBadInner();
-      rejouter += u.nRejOuter();
-      rejouterpairbend += u.nRejOuterFromBend();
-      nrejpair += u.nRejPair();
-      nrejinner += u.nRejInner();
-      nrejinnermempair += u.nRejMemInner();
-      
-//       std::cout << "TRP," << getName() << "," << iSeed_ << "," << iSector_ << "," << nsteps << "," << itrp << ","
-//                                     << u.nTested() << "," << u.nSkippedBadInner() << ","
-//                                     << u.nRejOuter() << "," << u.nRejOuterFromBend() << ","
-//                                     << u.nRejPair() << "," << u.nRejInner() << ","
-//                                     << u.nRejMemInner() 
-//                                     << std::endl;
-      itrp++;
-    }
-//     std::cout << getName() << "," << iSeed_ << "," << iSector_ << "," << nsteps << ","
-// //                                   << tested << "," << skippedbad << ","
-// //                                   << rejouter << "," << rejouterpairbend << ","
-// //                                   << nrejpair << "," << nrejinner << ","
-// //                                   << nrejinnermempair << ","
-//                                   << countall << "," << countsel << ","
-//                                   << nrej_rinv << "," << nrej_z0 << ","
-//                                   << nrej_d0 << "," << nrej_phicrit << ","
-//                                   << nrej_only_rinv << "," << nrej_only_z0 << ","
-//                                   << nrej_only_d0 
-//                                   << std::endl;
-// //     if (tested > 5000)  std::cout << event.eventId() << std::endl;               
   }  
-  
 }
 
 // find the correct row of the vmte mems
