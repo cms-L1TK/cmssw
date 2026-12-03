@@ -11,14 +11,63 @@
 
 namespace trklet {
 
+  // NOTE: this order must exactly match the VariableKF enum in KalmanFilterFormats.h.
+  // fillFormats<>() walks the enum from begin to end and appends to formats_ in that order, and endJob() / updateRangeActual() index into this list positionally.
   constexpr auto variableKFstrs_ = {
-      "x0",           "x1",         "x2",         "x3",         "H",          "m0",       "m1",
-      "v0",           "v1",         "r0",         "r1",         "S00",        "S01",      "S12",
-      "S13",          "S00Shifted", "S01Shifted", "S12Shifted", "S13Shifted", "K00",      "K10",
-      "K21",          "K31",        "R00",        "R11",        "R00Rough",   "R11Rough", "invR00Approx",
-      "invR11Approx", "invR00Cor",  "invR11Cor",  "invR00",     "invR11",     "C00",      "C01",
-      "C11",          "C22",        "C23",        "C33",        "dH",         "invdH",    "invdH2",
-      "H2",           "Hm0",        "Hm1",        "Hv0",        "Hv1",        "H2v0",     "H2v1"};
+      "x0",           "x1",           "x2",         "x3",           "x4",
+      "H",            "m0",           "m1",         "v0",           "v1",
+      "r0",           "r1",           "S00",        "S01",          "S12",
+      "S13",          "S04",          "S00Shifted", "S01Shifted",   "S12Shifted",
+      "S13Shifted",   "S04Shifted",   "K00",        "K10",          "K21",
+      "K31",          "K40",          "R00",        "R11",          "R00Rough",
+      "R11Rough",     "invR00Approx", "invR11Approx", "invR00Cor",  "invR11Cor",
+      "invR00",       "invR11",       "C00",        "C01",          "C11",
+      "C22",          "C23",          "C33",        "C44",          "C40",
+      "C41",          "dH",           "invdH",      "invdH2",       "H2",
+      "Hm0",          "Hm1",          "Hv0",        "Hv1",          "H2v0",
+      "H2v1",         "invH",         "dHdH",       "invdHdH",      "w",
+      "Wr",           "Wrr",          "dr",         "invdr",        "x1i",
+      "x4i",          "x0Sq",       "x1Sq",         "x4Sq",         "x0x1",
+      "x4x0",         "x4x1",       "invW",         "Zn2",          "x3Num",
+      "HSum",       "drRough",      "invDrApprox",  "invDrCor",     "Zn2Shifted",
+      "WShifted",   "WrShifted",    "WrrShifted"};
+
+  // Forward declarations so makeDataFormat<> specialisations can reference each other regardless of definition order below... can't remember which ones casued issues 
+  // (an explicit specialisation must be declared before any use that would otherwise implicitly instantiate the primary template).
+  template <> DataFormatKF makeDataFormat<VariableKF::x4>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::S04>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::S04Shifted>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::K40>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::C44>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::C40>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::C41>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::invH>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::dHdH>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::invdHdH>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::w>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::Wr>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::Wrr>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::dr>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::invdr>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::x1i>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::x4i>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::x0Sq>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::x1Sq>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::x4Sq>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::x0x1>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::x4x0>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::x4x1>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::invW>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::Zn2>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::x3Num>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::HSum>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::drRough>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::invDrApprox>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::invDrCor>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::Zn2Shifted>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::WShifted>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::WrShifted>(const DataFormats*, const ConfigKF&);
+  template <> DataFormatKF makeDataFormat<VariableKF::WrrShifted>(const DataFormats*, const ConfigKF&);
 
   void KalmanFilterFormats::endJob(std::stringstream& ss) {
     const int wName =
@@ -61,7 +110,7 @@ namespace trklet {
         abs_(std::numeric_limits<double>::max()),
         max_(std::numeric_limits<double>::lowest()) {}
 
-  // returns false if data format would oferflow for this double value
+  // returns false if data format would overflow for this double value
   bool DataFormatKF::inRange(double d) const {
     if (twos_)
       return d >= -range_ / 2. && d < range_ / 2.;
@@ -84,6 +133,10 @@ namespace trklet {
       throw exception;
     }
   }
+
+  // ---------------------------------------------------------------------------------
+  // helix parameters
+  // ---------------------------------------------------------------------------------
 
   template <>
   DataFormatKF makeDataFormat<VariableKF::x0>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
@@ -124,6 +177,21 @@ namespace trklet {
     const double range = base * std::pow(2, width);
     return DataFormatKF(VariableKF::x3, true, iConfig.enableIntegerEmulation_, width, base, range);
   }
+
+  // d0 has no format of its own in DataFormats, so Variable::z0 (cm) is used as the length-scale proxy for x4 and the d0 covariances. 
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::x4>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormat& input = dataFormats->format(Variable::z0, Process::kf);  // TODO: Switch to Variable::d0 when it exists.
+    const int baseShift = iConfig.baseShiftx4_;
+    const double base = std::pow(2, baseShift) * input.base();
+    const int width = dataFormats->setup()->widthDSPbb();
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::x4, true, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  // ---------------------------------------------------------------------------------
+  // stub inputs
+  // ---------------------------------------------------------------------------------
 
   template <>
   DataFormatKF makeDataFormat<VariableKF::H>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
@@ -172,6 +240,10 @@ namespace trklet {
     return DataFormatKF(VariableKF::v1, false, iConfig.enableIntegerEmulation_, width, base, range);
   }
 
+  // ---------------------------------------------------------------------------------
+  // residuals
+  // ---------------------------------------------------------------------------------
+
   template <>
   DataFormatKF makeDataFormat<VariableKF::r0>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
     const DataFormat& x1 = dataFormats->format(Variable::phi0, Process::kf);
@@ -191,6 +263,10 @@ namespace trklet {
     const double range = base * std::pow(2, width);
     return DataFormatKF(VariableKF::r1, true, iConfig.enableIntegerEmulation_, width, base, range);
   }
+
+  // ---------------------------------------------------------------------------------
+  // S = H*C
+  // ---------------------------------------------------------------------------------
 
   template <>
   DataFormatKF makeDataFormat<VariableKF::S00>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
@@ -232,6 +308,16 @@ namespace trklet {
     const int width = dataFormats->setup()->widthDSPab();
     const double range = base * std::pow(2, width);
     return DataFormatKF(VariableKF::S13, true, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::S04>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormat& x4 = dataFormats->format(Variable::z0, Process::kf);  // d0 proxy
+    const int baseShift = iConfig.baseShiftS04_;
+    const double base = std::pow(2., baseShift) * x4.base() * x4.base();
+    const int width = dataFormats->setup()->widthDSPab();
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::S04, true, iConfig.enableIntegerEmulation_, width, base, range);
   }
 
   template <>
@@ -277,6 +363,20 @@ namespace trklet {
   }
 
   template <>
+  DataFormatKF makeDataFormat<VariableKF::S04Shifted>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormat& x4 = dataFormats->format(Variable::z0, Process::kf);  // d0 proxy
+    const int baseShift = iConfig.baseShiftS04Shifted_;
+    const double base = std::pow(2., baseShift) * x4.base() * x4.base();
+    const int width = dataFormats->setup()->widthDSPab();
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::S04Shifted, true, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  // ---------------------------------------------------------------------------------
+  // Kalman gain
+  // ---------------------------------------------------------------------------------
+
+  template <>
   DataFormatKF makeDataFormat<VariableKF::K00>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
     const DataFormat& x0 = dataFormats->format(Variable::inv2R, Process::kf);
     const DataFormat& x1 = dataFormats->format(Variable::phi0, Process::kf);
@@ -315,6 +415,19 @@ namespace trklet {
     const double range = base * std::pow(2, width);
     return DataFormatKF(VariableKF::K31, true, iConfig.enableIntegerEmulation_, width, base, range);
   }
+
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::K40>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const int baseShift = iConfig.baseShiftK40_;
+    const double base = std::pow(2., baseShift);
+    const int width = dataFormats->setup()->widthDSPbb();
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::K40, true, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  // ---------------------------------------------------------------------------------
+  // R and its dynamic cancelling stuff
+  // ---------------------------------------------------------------------------------
 
   template <>
   DataFormatKF makeDataFormat<VariableKF::R00>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
@@ -414,6 +527,10 @@ namespace trklet {
     return DataFormatKF(VariableKF::invR11, false, iConfig.enableIntegerEmulation_, width, base, range);
   }
 
+  // ---------------------------------------------------------------------------------
+  // Covariance matrix
+  // ---------------------------------------------------------------------------------
+
   template <>
   DataFormatKF makeDataFormat<VariableKF::C00>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
     const DataFormat& x0 = dataFormats->format(Variable::inv2R, Process::kf);
@@ -475,6 +592,40 @@ namespace trklet {
     const double range = base * std::pow(2, width);
     return DataFormatKF(VariableKF::C33, false, iConfig.enableIntegerEmulation_, width, base, range);
   }
+
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::C44>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormat& x4 = dataFormats->format(Variable::z0, Process::kf);  // d0 proxy
+    const int baseShift = iConfig.baseShiftC44_;
+    const int width = iConfig.widthC44_;
+    const double base = std::pow(2., baseShift) * x4.base() * x4.base();
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::C44, false, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::C40>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormat& x4 = dataFormats->format(Variable::z0, Process::kf);  // d0 proxy
+    const int baseShift = iConfig.baseShiftC40_;
+    const int width = iConfig.widthC40_;
+    const double base = std::pow(2., baseShift) * x4.base() * x4.base();
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::C40, true, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::C41>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormat& x4 = dataFormats->format(Variable::z0, Process::kf);  // d0 proxy
+    const int baseShift = iConfig.baseShiftC41_;
+    const int width = iConfig.widthC41_;
+    const double base = std::pow(2., baseShift) * x4.base() * x4.base();
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::C41, true, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  // ---------------------------------------------------------------------------------
+  // 2-stub seed
+  // ---------------------------------------------------------------------------------
 
   template <>
   DataFormatKF makeDataFormat<VariableKF::dH>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
@@ -576,6 +727,295 @@ namespace trklet {
     const double base = H.base() * H.base() * v1.base() * std::pow(2, baseShift);
     const double range = base * std::pow(2., width);
     return DataFormatKF(VariableKF::H2v1, false, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  // ---------------------------------------------------------------------------------
+  // 5-parameter fit and 3-stub seed
+  // ---------------------------------------------------------------------------------
+
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::invH>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormatKF H = makeDataFormat<VariableKF::H>(dataFormats, iConfig);
+    const int baseShift = iConfig.baseShiftInvH_;
+    const int width = dataFormats->setup()->widthDSPbu();
+    const double base = std::pow(2., baseShift) / H.base();
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::invH, false, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::dHdH>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormatKF dH = makeDataFormat<VariableKF::dH>(dataFormats, iConfig);
+    const int baseShift = iConfig.baseShiftDHDH_;
+    const int width = dataFormats->setup()->widthDSPab();
+    const double base = std::pow(2., baseShift) * dH.base() * dH.base();
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::dHdH, true, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::invdHdH>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormatKF dHdH = makeDataFormat<VariableKF::dHdH>(dataFormats, iConfig);
+    const int baseShift = iConfig.baseShiftInvDHDH_;
+    const int width = dataFormats->setup()->widthDSPbb();
+    const double base = std::pow(2., baseShift) / dHdH.base();
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::invdHdH, true, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::w>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormatKF v1 = makeDataFormat<VariableKF::v1>(dataFormats, iConfig);
+    const int baseShift = iConfig.baseShiftW_;
+    const int width = dataFormats->setup()->widthDSPbu();
+    const double base = std::pow(2., baseShift) / v1.range();
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::w, false, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::Wr>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormatKF w = makeDataFormat<VariableKF::w>(dataFormats, iConfig);
+    const DataFormatKF H = makeDataFormat<VariableKF::H>(dataFormats, iConfig);
+    const int baseShift = iConfig.baseShiftWr_;
+    const int width = dataFormats->setup()->widthDSPab();
+    const double base = std::pow(2., baseShift) * w.base() * H.base();
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::Wr, true, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::Wrr>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormatKF Wr = makeDataFormat<VariableKF::Wr>(dataFormats, iConfig);
+    const DataFormatKF H = makeDataFormat<VariableKF::H>(dataFormats, iConfig);
+    const int baseShift = iConfig.baseShiftWrr_;
+    const int width = dataFormats->setup()->widthDSPab();
+    const double base = std::pow(2., baseShift) * Wr.base() * H.base();
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::Wrr, true, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  // dr = W*Wrr - Wr*Wr: difference of products, so (like R00/R11/C00) a tunable width
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::dr>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormatKF Wr = makeDataFormat<VariableKF::Wr>(dataFormats, iConfig);
+    const int baseShift = iConfig.baseShiftDr_;
+    const int width = iConfig.widthDr_;
+    const double base = std::pow(2., baseShift) * Wr.base() * Wr.base();
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::dr, false, iConfig.enableIntegerEmulation_, width, base, range);  // unsigned: floored at 0
+  }
+
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::invdr>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormatKF dr = makeDataFormat<VariableKF::dr>(dataFormats, iConfig);
+    const int baseShift = iConfig.baseShiftInvDr_;
+    const int width = dataFormats->setup()->widthDSPab();
+    const double base = std::pow(2., baseShift) / dr.base();
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::invdr, false, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::x1i>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormatKF x0 = makeDataFormat<VariableKF::x0>(dataFormats, iConfig);
+    const DataFormatKF HSum = makeDataFormat<VariableKF::HSum>(dataFormats, iConfig);
+    const int baseShift = iConfig.baseShiftX1i_;
+    const int width = dataFormats->setup()->widthDSPab();
+    const double base = std::pow(2., baseShift) * x0.base() * HSum.base();
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::x1i, true, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::x4i>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormatKF x0 = makeDataFormat<VariableKF::x0>(dataFormats, iConfig);
+    const DataFormatKF H2 = makeDataFormat<VariableKF::H2>(dataFormats, iConfig);
+    const int baseShift = iConfig.baseShiftX4i_;
+    const int width = dataFormats->setup()->widthDSPab();  // single multiply -> DSP-pinned
+    const double base = std::pow(2., baseShift) * x0.base() * H2.base();
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::x4i, true, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  // Squares / cross products feeding C00, C11, C44, C01, C40, C41 of the seed.
+  // Single multiplies -> DSP-pinned width, each with its own tunable baseShift.
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::x0Sq>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormatKF x0 = makeDataFormat<VariableKF::x0>(dataFormats, iConfig);
+    const int baseShift = iConfig.baseShiftX0Sq_;
+    const int width = dataFormats->setup()->widthDSPab();
+    const double base = x0.base() * x0.base() * std::pow(2, baseShift);
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::x0Sq, false, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::x1Sq>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormatKF x1i = makeDataFormat<VariableKF::x1i>(dataFormats, iConfig);
+    const int baseShift = iConfig.baseShiftX1Sq_;
+    const int width = dataFormats->setup()->widthDSPab();
+    const double base = x1i.base() * x1i.base() * std::pow(2, baseShift);
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::x1Sq, false, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::x4Sq>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormatKF x4i = makeDataFormat<VariableKF::x4i>(dataFormats, iConfig);
+    const int baseShift = iConfig.baseShiftX4Sq_;
+    const int width = dataFormats->setup()->widthDSPab();
+    const double base = x4i.base() * x4i.base() * std::pow(2, baseShift);
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::x4Sq, false, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::x0x1>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormatKF x0 = makeDataFormat<VariableKF::x0>(dataFormats, iConfig);
+    const DataFormatKF x1i = makeDataFormat<VariableKF::x1i>(dataFormats, iConfig);
+    const int baseShift = iConfig.baseShiftX0X1_;
+    const int width = dataFormats->setup()->widthDSPab();
+    const double base = x0.base() * x1i.base() * std::pow(2, baseShift);
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::x0x1, true, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::x4x0>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormatKF x4i = makeDataFormat<VariableKF::x4i>(dataFormats, iConfig);
+    const DataFormatKF x0 = makeDataFormat<VariableKF::x0>(dataFormats, iConfig);
+    const int baseShift = iConfig.baseShiftX4X0_;
+    const int width = dataFormats->setup()->widthDSPab();
+    const double base = x4i.base() * x0.base() * std::pow(2, baseShift);
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::x4x0, true, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::x4x1>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormatKF x4i = makeDataFormat<VariableKF::x4i>(dataFormats, iConfig);
+    const DataFormatKF x1i = makeDataFormat<VariableKF::x1i>(dataFormats, iConfig);
+    const int baseShift = iConfig.baseShiftX4X1_;
+    const int width = dataFormats->setup()->widthDSPab();
+    const double base = x4i.base() * x1i.base() * std::pow(2, baseShift);
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::x4x1, true, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::invW>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormatKF w = makeDataFormat<VariableKF::w>(dataFormats, iConfig);
+    const int baseShift = iConfig.baseShiftInvW_;
+    const int width = dataFormats->setup()->widthDSPbu();
+    const double base = std::pow(2., baseShift) / w.range();
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::invW, false, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  // Zn2 = W*Wrz - Wr*Wz: difference of products, tunable width
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::Zn2>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormatKF w = makeDataFormat<VariableKF::w>(dataFormats, iConfig);
+    const DataFormatKF Wrr = makeDataFormat<VariableKF::Wrr>(dataFormats, iConfig);
+    const int baseShift = iConfig.baseShiftZn2_;
+    const int width = dataFormats->setup()->widthDSPab();
+    const double base = std::pow(2., baseShift) * w.base() * Wrr.base();
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::Zn2, true, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  // x3Num = Wz - x2*Wr
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::x3Num>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormatKF Wr = makeDataFormat<VariableKF::Wr>(dataFormats, iConfig);
+    const int baseShift = iConfig.baseShiftX3Num_;
+    const int width = dataFormats->setup()->widthDSPab();
+    const double base = std::pow(2., baseShift) * Wr.base();
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::x3Num, true, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  // H + H for x1_i = -x0_i * (H_j + H_k)
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::HSum>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormatKF H = makeDataFormat<VariableKF::H>(dataFormats, iConfig);
+    const int width = H.width() + 1;  // +1 bit for addition growth
+    const double base = H.base();
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::HSum, false, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  // BRAM lookup + Newton-Raphson reciprocal of dr (same structure as R00Rough / invR00Approx / invR00Cor). 
+  // Only valid for dr bounded away from zero: unlike R00/R11, dr has no v0/v1-style physical floor, so a minimum-dr cut upstream is required.
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::drRough>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormatKF dr = makeDataFormat<VariableKF::dr>(dataFormats, iConfig);
+    const int width = dataFormats->setup()->widthAddrBRAM18();
+    const double range = dr.range();
+    const int baseShift = dr.width() - width - 1;
+    const double base = std::pow(2., baseShift) * dr.base();
+    return DataFormatKF(VariableKF::drRough, false, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::invDrApprox>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormatKF Wr = makeDataFormat<VariableKF::Wr>(dataFormats, iConfig);
+    const int baseShift = iConfig.baseShiftInvDrApprox_;
+    const double base = std::pow(2., baseShift) / Wr.base() / Wr.base();  // ~1/dr units
+    const int width = dataFormats->setup()->widthDSPbu();
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::invDrApprox, false, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::invDrCor>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const int baseShift = iConfig.baseShiftInvDrCor_;
+    const double base = std::pow(2., baseShift);
+    const int width = dataFormats->setup()->widthDSPau();
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::invDrCor, false, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  // Numerators pre-multiplied by the same dynamic 2^shiftDr as dr, so that X_shifted * invDr = X / dr (same trick as S00Shifted etc. undoing shiftR00).
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::Zn2Shifted>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormatKF Zn2 = makeDataFormat<VariableKF::Zn2>(dataFormats, iConfig);
+    const int baseShift = iConfig.baseShiftZn2Shifted_;
+    const int width = dataFormats->setup()->widthDSPab();
+    const double base = std::pow(2., baseShift) * Zn2.base();
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::Zn2Shifted, true, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::WShifted>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormatKF w = makeDataFormat<VariableKF::w>(dataFormats, iConfig);
+    const int baseShift = iConfig.baseShiftWShifted_;
+    const int width = dataFormats->setup()->widthDSPab();
+    const double base = std::pow(2., baseShift) * w.base();
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::WShifted, true, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::WrShifted>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormatKF Wr = makeDataFormat<VariableKF::Wr>(dataFormats, iConfig);
+    const int baseShift = iConfig.baseShiftWrShifted_;
+    const int width = dataFormats->setup()->widthDSPab();
+    const double base = std::pow(2., baseShift) * Wr.base();
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::WrShifted, true, iConfig.enableIntegerEmulation_, width, base, range);
+  }
+
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::WrrShifted>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
+    const DataFormatKF Wrr = makeDataFormat<VariableKF::Wrr>(dataFormats, iConfig);
+    const int baseShift = iConfig.baseShiftWrrShifted_;
+    const int width = dataFormats->setup()->widthDSPab();
+    const double base = std::pow(2., baseShift) * Wrr.base();
+    const double range = base * std::pow(2, width);
+    return DataFormatKF(VariableKF::WrrShifted, true, iConfig.enableIntegerEmulation_, width, base, range);
   }
 
 }  // namespace trklet

@@ -90,8 +90,9 @@ namespace trklet {
     // remove and return first element of deque, returns nullptr if empty
     template <class T>
     T* pop_front(std::deque<T*>& ts) const;
-    // calculates the helix params & their cov. matrix from a pair of stubs
-    void calcSeeds();
+    // calculates the helix params & their cov. matrix from a pair/triplet of stubs
+    void calcSeeds2();
+    void calcSeeds3();
     // Transform States into output products
     void conv(tt::StreamsStub& streamsStub, tt::StreamsTrack& streamsTrack);
     // adds a layer to states
@@ -101,7 +102,11 @@ namespace trklet {
     // best state selection
     void accumulator();
     // updates state using 4 paramter fit
-    void update(State*& state);
+    void update4(State*& state);
+    // updates state using 5 paramter fit
+    void update5(State*& state);
+    // limits an off-diagonal covariance element by sqrt(cxx*cyy), result on the format grid
+    double clampCorr(double c, double cxx, double cyy, double b);
 
     // provides run-time constants
     const Setup* setup_;

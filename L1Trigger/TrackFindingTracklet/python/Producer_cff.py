@@ -1,4 +1,4 @@
-# EDProducer to emulate hybrid track reconstruction chain after tracklet track fingding
+# EDProducer to emulate hybrid track reconstruction chain after tracklet track finding
 
 import FWCore.ParameterSet.Config as cms
 

@@ -47,6 +47,7 @@ namespace trklet {
     x1,
     x2,
     x3,
+    x4,
     H,
     m0,
     m1,
@@ -58,14 +59,17 @@ namespace trklet {
     S01,
     S12,
     S13,
+    S04,
     S00Shifted,
     S01Shifted,
     S12Shifted,
     S13Shifted,
+    S04Shifted,
     K00,
     K10,
     K21,
     K31,
+    K40,
     R00,
     R11,
     R00Rough,
@@ -82,6 +86,9 @@ namespace trklet {
     C22,
     C23,
     C33,
+    C44,
+    C40,
+    C41,
     dH,
     invdH,
     invdH2,
@@ -92,6 +99,33 @@ namespace trklet {
     Hv1,
     H2v0,
     H2v1,
+    invH,
+    dHdH,
+    invdHdH,
+    w,
+    Wr,
+    Wrr,
+    dr,
+    invdr,
+    x1i,
+    x4i,
+    x0Sq,
+    x1Sq,
+    x4Sq,
+    x0x1,
+    x4x0,
+    x4x1,
+    invW,
+    Zn2,
+    x3Num,
+    HSum,
+    drRough,
+    invDrApprox,
+    invDrCor,
+    Zn2Shifted,
+    WShifted,
+    WrShifted,
+    WrrShifted,
     end
   };
   inline constexpr int operator+(VariableKF v) { return static_cast<int>(v); }
@@ -108,16 +142,22 @@ namespace trklet {
     int widthC22_;
     int widthC23_;
     int widthC33_;
+    int widthC44_;
+    int widthC40_;
+    int widthC41_;
+    int widthDr_;
     int baseShiftx0_;
     int baseShiftx1_;
     int baseShiftx2_;
     int baseShiftx3_;
+    int baseShiftx4_;
     int baseShiftr0_;
     int baseShiftr1_;
     int baseShiftS00_;
     int baseShiftS01_;
     int baseShiftS12_;
     int baseShiftS13_;
+    int baseShiftS04_;
     int baseShiftR00_;
     int baseShiftR11_;
     int baseShiftInvR00Approx_;
@@ -130,22 +170,52 @@ namespace trklet {
     int baseShiftS01Shifted_;
     int baseShiftS12Shifted_;
     int baseShiftS13Shifted_;
+    int baseShiftS04Shifted_;
     int baseShiftK00_;
     int baseShiftK10_;
     int baseShiftK21_;
     int baseShiftK31_;
+    int baseShiftK40_;
     int baseShiftC00_;
     int baseShiftC01_;
     int baseShiftC11_;
     int baseShiftC22_;
     int baseShiftC23_;
     int baseShiftC33_;
+    int baseShiftC44_;
+    int baseShiftC40_;
+    int baseShiftC41_;
     int baseShiftInvDH_;
     int baseShiftInvDH2_;
     int baseShiftHv0_;
     int baseShiftHv1_;
     int baseShiftH2v0_;
     int baseShiftH2v1_;
+    int baseShiftInvH_;
+    int baseShiftDHDH_;
+    int baseShiftInvDHDH_;
+    int baseShiftW_;
+    int baseShiftWr_;
+    int baseShiftWrr_;
+    int baseShiftDr_;
+    int baseShiftInvDr_;
+    int baseShiftX1i_;
+    int baseShiftX4i_;
+    int baseShiftInvW_;
+    int baseShiftZn2_;
+    int baseShiftX3Num_;
+    int baseShiftInvDrApprox_;
+    int baseShiftInvDrCor_;
+    int baseShiftZn2Shifted_;
+    int baseShiftWShifted_;
+    int baseShiftWrShifted_;
+    int baseShiftWrrShifted_;
+    int baseShiftX0Sq_;
+    int baseShiftX1Sq_;
+    int baseShiftX4Sq_;
+    int baseShiftX0X1_;
+    int baseShiftX4X0_;
+    int baseShiftX4X1_;
   };
 
   class DataFormatKF {
@@ -208,6 +278,8 @@ namespace trklet {
   template <>
   DataFormatKF makeDataFormat<VariableKF::x3>(const DataFormats* dataFormats, const ConfigKF& iConfig);
   template <>
+  DataFormatKF makeDataFormat<VariableKF::x4>(const DataFormats* dataFormats, const ConfigKF& iConfig);
+  template <>
   DataFormatKF makeDataFormat<VariableKF::H>(const DataFormats* dataFormats, const ConfigKF& iConfig);
   template <>
   DataFormatKF makeDataFormat<VariableKF::m0>(const DataFormats* dataFormats, const ConfigKF& iConfig);
@@ -230,6 +302,8 @@ namespace trklet {
   template <>
   DataFormatKF makeDataFormat<VariableKF::S13>(const DataFormats* dataFormats, const ConfigKF& iConfig);
   template <>
+  DataFormatKF makeDataFormat<VariableKF::S04>(const DataFormats* dataFormats, const ConfigKF& iConfig);
+  template <>
   DataFormatKF makeDataFormat<VariableKF::S00Shifted>(const DataFormats* dataFormats, const ConfigKF& iConfig);
   template <>
   DataFormatKF makeDataFormat<VariableKF::S01Shifted>(const DataFormats* dataFormats, const ConfigKF& iConfig);
@@ -238,6 +312,8 @@ namespace trklet {
   template <>
   DataFormatKF makeDataFormat<VariableKF::S13Shifted>(const DataFormats* dataFormats, const ConfigKF& iConfig);
   template <>
+  DataFormatKF makeDataFormat<VariableKF::S04Shifted>(const DataFormats* dataFormats, const ConfigKF& iConfig);
+  template <>
   DataFormatKF makeDataFormat<VariableKF::K00>(const DataFormats* dataFormats, const ConfigKF& iConfig);
   template <>
   DataFormatKF makeDataFormat<VariableKF::K10>(const DataFormats* dataFormats, const ConfigKF& iConfig);
@@ -245,6 +321,8 @@ namespace trklet {
   DataFormatKF makeDataFormat<VariableKF::K21>(const DataFormats* dataFormats, const ConfigKF& iConfig);
   template <>
   DataFormatKF makeDataFormat<VariableKF::K31>(const DataFormats* dataFormats, const ConfigKF& iConfig);
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::K40>(const DataFormats* dataFormats, const ConfigKF& iConfig);
   template <>
   DataFormatKF makeDataFormat<VariableKF::R00>(const DataFormats* dataFormats, const ConfigKF& iConfig);
   template <>
@@ -277,6 +355,12 @@ namespace trklet {
   DataFormatKF makeDataFormat<VariableKF::C23>(const DataFormats* dataFormats, const ConfigKF& iConfig);
   template <>
   DataFormatKF makeDataFormat<VariableKF::C33>(const DataFormats* dataFormats, const ConfigKF& iConfig);
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::C44>(const DataFormats* dataFormats, const ConfigKF& iConfig);
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::C40>(const DataFormats* dataFormats, const ConfigKF& iConfig);
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::C41>(const DataFormats* dataFormats, const ConfigKF& iConfig);
 
   template <>
   DataFormatKF makeDataFormat<VariableKF::dH>(const DataFormats* dataFormats, const ConfigKF& iConfig);
@@ -298,6 +382,8 @@ namespace trklet {
   DataFormatKF makeDataFormat<VariableKF::H2v0>(const DataFormats* dataFormats, const ConfigKF& iConfig);
   template <>
   DataFormatKF makeDataFormat<VariableKF::H2v1>(const DataFormats* dataFormats, const ConfigKF& iConfig);
+  template <>
+  DataFormatKF makeDataFormat<VariableKF::invH>(const DataFormats* dataFormats, const ConfigKF& iConfig);
 
 }  // namespace trklet
 
