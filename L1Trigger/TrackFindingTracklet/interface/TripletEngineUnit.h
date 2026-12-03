@@ -4,7 +4,6 @@
 #include "L1Trigger/TrackFindingTracklet/interface/VMStubsTEMemory.h"
 #include "L1Trigger/TrackFindingTracklet/interface/CircularBuffer.h"
 #include "L1Trigger/TrackFindingTracklet/interface/TrackletLUT.h"
-#include "DataFormats/L1TrackTrigger/interface/L1StubTriplet.h"
 
 #include <cassert>
 #include <vector>
@@ -83,17 +82,7 @@ namespace trklet {
     size_t badInnerIndex() const ;
     bool nextGoodInner() ;
 
-    void step(std::vector<L1StubTriplet>&, unsigned int, int, int);    
-
-    // for debugging
-    unsigned int nTested() const { return n_triplets_tested_; }
-    unsigned int nSkippedBadInner() const { return n_skipped_bad_; }
-    unsigned int nRejOuter() const { return n_rej_outer_; }
-    unsigned int nRejOuterFromBend() const { return n_rej_outer_pair_bend_; }
-    unsigned int nRejPair() const { return n_rej_pair_; }
-    unsigned int nRejInner() const { return n_rej_inner_; }
-    unsigned int nRejMemInner() const { return n_rej_in_mem_pair_; }
-//     unsigned int nSkippedEntries() const { return n_skipped_entries_; }
+    void step();    
 
     const Stub* innerStub() const { return trpdata_.stub_; }
 

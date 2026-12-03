@@ -17,7 +17,6 @@
 #include "DataFormats/Common/interface/RefVector.h"
 #include "DataFormats/Common/interface/RefProd.h"
 #include "DataFormats/Math/interface/Error.h"
-#include "DataFormats/L1TrackTrigger/interface/L1StubTriplet.h"
 #include "TMatrixTSym.h"
 
 #endif
