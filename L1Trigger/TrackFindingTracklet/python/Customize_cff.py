@@ -94,6 +94,13 @@ def sim4Config(process):
   process.l1tTTTracksFromTrackletEmulation.RemovalType = ""
   process.l1tTTTracksFromTrackletEmulation.DoMultipleMatches = False
 
+# configures displaced tracking using duplicate removal emulation followed by 5 param fit emulation -- TODO: FIX COMMENT
+def displacedNewKFEmulationConfig(process): # TODO: change name to something more descriptive
+  sim5Config(process) # TODO: do we use sim here?!
+  process.TrackTriggerSetup.KalmanFilter.UseSeedParameterCalc = True
+  process.TrackTriggerSetup.KalmanFilter.MaxSeedingLayer = 6 # can't be 6 that is sillyyyy...
+  process.TrackTriggerSetup.KalmanFilter.NumSeedStubs = 3
+
 # configures pure tracklet algorithm (as opposed to Hybrid algorithm)
 def trackletConfig(process):
   process.l1tTTTracksFromTrackletEmulation.fitPatternFile = cms.FileInPath('L1Trigger/TrackFindingTracklet/data/fitpattern.txt') 

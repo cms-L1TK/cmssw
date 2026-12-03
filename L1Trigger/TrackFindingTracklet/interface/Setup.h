@@ -490,13 +490,13 @@ namespace trklet {
     // f/w bin edge integer values to bin mva
     const std::vector<int>& tqBinEdges() const { return config_.tqBinEdges; }
 
-    // number of bist used for phi0
+    // number of bits used for phi0
     int tfpWidthPhi0() const { return config_.tfpWidthPhi0; }
-    // umber of bist used for invR
+    // umber of bits used for invR
     int tfpWidthInvR() const { return config_.tfpWidthInvR; }
-    // number of bist used for cot(theta)
+    // number of bits used for cot(theta)
     int tfpWidthCot() const { return config_.tfpWidthCot; }
-    // number of bist used for z0
+    // number of bits used for z0
     int tfpWidthZ0() const { return config_.tfpWidthZ0; }
     // number of output links
     int tfpNumChannel() const { return config_.tfpNumChannel; }

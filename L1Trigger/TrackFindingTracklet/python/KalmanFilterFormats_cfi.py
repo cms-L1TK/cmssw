@@ -11,6 +11,7 @@ HybridKalmanFilterFormats_params = cms.PSet (
   WidthX1 = cms.int32( 20 ), # number of bits used to represent x1
   WidthX2 = cms.int32( 20 ), # number of bits used to represent x2
   WidthX3 = cms.int32( 20 ), # number of bits used to represent x3
+  WidthX4 = cms.int32( 20 ), # number of bits used to represent x4
 
   WidthC00 = cms.int32( 20 ), # number of bits used to represent C00
   WidthC01 = cms.int32( 20 ), # number of bits used to represent C01
@@ -18,6 +19,9 @@ HybridKalmanFilterFormats_params = cms.PSet (
   WidthC22 = cms.int32( 20 ), # number of bits used to represent C22
   WidthC23 = cms.int32( 20 ), # number of bits used to represent C23
   WidthC33 = cms.int32( 20 ), # number of bits used to represent C33
+  WidthC44 = cms.int32( 20 ), # number of bits used to represent C44, not used for 4-parameter fit
+  WidthC40 = cms.int32( 20 ), # number of bits used to represent C40, not used for 4-parameter fit
+  WidthC41 = cms.int32( 20 ), # number of bits used to represent C41, not used for 4-parameter fit
 
 # configuration of internal KF variable bases which can be shifted by powers of 2 w.r.t. KF output track parameter
 # TrackerTFPProducer_params.PrintKFDebug printouts unused MSB for each variable, so that one could consider decreasing the basseshift by that amount
@@ -31,6 +35,7 @@ HybridKalmanFilterFormats_params = cms.PSet (
   BaseShiftS01          = cms.int32( -13 ), # precision difference in powers of 2 between S01 and phiT x phiT
   BaseShiftS12          = cms.int32(  -3 ), # precision difference in powers of 2 between S12 and cotTheta x zT
   BaseShiftS13          = cms.int32(  -1 ), # precision difference in powers of 2 between S13 and zT x zT
+  BaseShiftS04          = cms.int32( -13 ), # precision difference in powers of 2 between S04 and inv2R x d0, not used for 4-parameter fit
 
   BaseShiftR00          = cms.int32(  -9 ), # precision difference in powers of 2 between R00 and phiT x phiT
   BaseShiftR11          = cms.int32(   3 ), # precision difference in powers of 2 between R11 and zT x zT
@@ -46,11 +51,13 @@ HybridKalmanFilterFormats_params = cms.PSet (
   BaseShiftS01Shifted   = cms.int32( -11 ),
   BaseShiftS12Shifted   = cms.int32(   1 ),
   BaseShiftS13Shifted   = cms.int32(   1 ),
+  BaseShiftS04Shifted   = cms.int32( -10 ), # not used for 4-parameter fit
 
   BaseShiftK00          = cms.int32(  -6 ), # precision difference in powers of 2 between K00 and inv2R / phiT
   BaseShiftK10          = cms.int32( -13 ), # precision difference in powers of 2 between K10 and 1
   BaseShiftK21          = cms.int32( -13 ), # precision difference in powers of 2 between K21 and cotTheta / zT
   BaseShiftK31          = cms.int32( -13 ), # precision difference in powers of 2 between K31 and 1
+  BaseShiftK40          = cms.int32( -13 ), # precision difference in powers of 2 between K40 and inv2R / d0, not used for 4-parameter fit
   
   BaseShiftC00         = cms.int32(   6 ), # precision difference in powers of 2 between C00 and inv2R * inv2R
   BaseShiftC01         = cms.int32(   1 ), # precision difference in powers of 2 between C01 and inv2R * phiT
@@ -58,6 +65,9 @@ HybridKalmanFilterFormats_params = cms.PSet (
   BaseShiftC22         = cms.int32(   3 ), # precision difference in powers of 2 between C22 and cotTheta * cotTheta
   BaseShiftC23         = cms.int32(   4 ), # precision difference in powers of 2 between C23 and cotTheta * zT
   BaseShiftC33         = cms.int32(   4 ), # precision difference in powers of 2 between C33 and zT * zT
+  BaseShiftC44         = cms.int32(   1 ), # precision difference in powers of 2 between C44 and d0 * d0, not used for 4-parameter fit
+  BaseShiftC40         = cms.int32(   1 ), # precision difference in powers of 2 between C40 and inv2R * d0, not used for 4-parameter fit
+  BaseShiftC41         = cms.int32(   1 ), # precision difference in powers of 2 between C41 and phiT * d0, not used for 4-parameter fit
 
   BaseShiftInvDH       = cms.int32( -23 ),
   BaseShiftInvDH2      = cms.int32( -30 ),
@@ -65,5 +75,7 @@ HybridKalmanFilterFormats_params = cms.PSet (
   BaseShiftHv1         = cms.int32(  -2 ),
   BaseShiftH2v0        = cms.int32(  16 ),
   BaseShiftH2v1        = cms.int32(  11 ),
+
+  baseShiftInvH        = cms.int32( -20 ), # not used for 4-parameter fit
 
 )
