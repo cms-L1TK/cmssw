@@ -959,9 +959,9 @@ namespace trklet {
                                     {2.0 * FEbendcut, 2.0 * FEbendcut},   //D3D4 PS
                                     {2.0 * FEbendcut, 2.4 * FEbendcut},   //L1D1 PS
                                     {2.2 * FEbendcut, 2.2 * FEbendcut},   //L2D1 PS
-                                    {3.  * FEbendcut, 3. * FEbendcut},    //L2L3L4
-                                    {3.  * FEbendcut, 3. * FEbendcut},    //L4L5L6
-                                    {3.  * FEbendcut, 3. * FEbendcut},    //L2L3D1
+                                    {2.5 * FEbendcut, 2.5 * FEbendcut},    //L2L3L4
+                                    {2.5 * FEbendcut, 2.5 * FEbendcut},    //L4L5L6
+                                    {2.5 * FEbendcut, 2.5 * FEbendcut},    //L2L3D1
                                     {100 * FEbendcut, 100 * FEbendcut}};  //D1D2L2
 
     double bendcutME_[N_LAYER + 2 * N_DISK] = {2.0 * FEbendcut,   //0  L1
