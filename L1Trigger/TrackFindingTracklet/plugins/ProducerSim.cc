@@ -517,7 +517,7 @@ namespace trklet {
       C44_ += seed_[2]->v0_ * std::pow(seed_[0]->H_ * seed_[1]->H_ * seed_[2]->H_, 2) / denumC[2];
       C40_ += seed_[0]->v0_ * std::pow(seed_[0]->H_, 2) * seed_[1]->H_ * seed_[2]->H_ / denumC[0];
       C40_ += seed_[1]->v0_ * std::pow(seed_[1]->H_, 2) * seed_[0]->H_ * seed_[2]->H_ / denumC[1];
-      C40_ += seed_[2]->v0_ * std::pow(seed_[2]->H_, 2) * seed_[2]->H_ * seed_[1]->H_ / denumC[2];
+      C40_ += seed_[2]->v0_ * std::pow(seed_[2]->H_, 2) * seed_[0]->H_ * seed_[1]->H_ / denumC[2];
       C41_ -= seed_[0]->v0_ * std::pow(seed_[0]->H_, 2) * seed_[1]->H_ * seed_[2]->H_ * (seed_[1]->H_ + seed_[2]->H_) /
               denumC[0];
       C41_ -= seed_[1]->v0_ * std::pow(seed_[1]->H_, 2) * seed_[0]->H_ * seed_[2]->H_ * (seed_[0]->H_ + seed_[2]->H_) /
