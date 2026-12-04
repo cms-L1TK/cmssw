@@ -46,7 +46,7 @@ void makeAllAndTruePDF(TString type, TString dir, TString variable, TH1F* h_all,
 
 void L1TrackNtuplePlot(TString inputRootFile = "L1TrkNtuple",
                        TString inputDir = "./",
-                       bool useDisplacedTrkCuts = true,
+                       bool useDisplacedTrkCuts = false,
                        bool doDetailedPlots = true,
                        // For displaced tracking studies, consider using TP_minPt = 3.0, TP_maxEta = 2.0.
                        float TP_minPt = 2.0,
@@ -55,7 +55,6 @@ void L1TrackNtuplePlot(TString inputRootFile = "L1TrkNtuple",
                        int TP_select_injet = 0,
                        int TP_select_pdgid = 0,
                        int TP_select_eventid = 0,
-                       int iSeed = 0,
                        bool useDeadRegion = false) {
   // inputRootFile:     this is the name of the input file you want to process (minus ".root" extension)
   // inputDir:          this is the directory containing the input file you want to process. It must end with a "/".
@@ -80,10 +79,10 @@ void L1TrackNtuplePlot(TString inputRootFile = "L1TrkNtuple",
   const float TP_maxD0 = useDisplacedTrkCuts ? 10.0 : 1.0;
   const float TP_maxZ0 = useDisplacedTrkCuts ? 30.0 : 15.0;
   // Optionally also tighten Pt and Eta cuts.
-  if (useDisplacedTrkCuts) {
-    TP_minPt = 3.0;
-    TP_maxEta = 2.0;
-  }
+  // if (useDisplacedTrkCuts) {
+  //   TP_minPt = 3.0;
+  //   TP_maxEta = 2.0;
+  // }
 
   constexpr bool doGausFit = false;  //do gaussian fit for resolution vs eta/pt plots
 
@@ -99,7 +98,7 @@ void L1TrackNtuplePlot(TString inputRootFile = "L1TrkNtuple",
   cout.precision(2);
 
   // tracklet variables
-  int L1Tk_seed = iSeed;
+  int L1Tk_seed = 0;
 
   //some counters for integrated efficiencies
   int n_all_eta2p5 = 0;
@@ -701,25 +700,25 @@ void L1TrackNtuplePlot(TString inputRootFile = "L1TrkNtuple",
 
   TH1F* h_trk_chi2 = new TH1F("trk_chi2", ";#chi^{2}; L1 tracks / 1.0", 100, 0, 100);
   TH1F* h_trk_chi2_dof = new TH1F("trk_chi2_dof", ";#chi^{2} / D.O.F.; L1 tracks / 0.2", 100, 0, 20);
-  TH1F* h_match_trk_chi2 = new TH1F("match_trk_chi2", ";#chi^{2}; L1 tracks / 1.0", 100, 0, 100);
-  TH1F* h_match_trk_chi2_dof = new TH1F("match_trk_chi2_dof", ";#chi^{2} / D.O.F.; L1 tracks / 0.2", 100, 0, 20);
+  TH1F* h_genuine_trk_chi2 = new TH1F("match_trk_chi2", ";#chi^{2}; L1 tracks / 1.0", 100, 0, 100);
+  TH1F* h_genuine_trk_chi2_dof = new TH1F("match_trk_chi2_dof", ";#chi^{2} / D.O.F.; L1 tracks / 0.2", 100, 0, 20);
 
   TH1F* h_trk_chi2rphi = new TH1F("trk_chi2rphi", ";#chi^{2}_{r-#phi}; L1 tracks / 1.0", 100, 0, 100);
   TH1F* h_trk_chi2rphi_dof = new TH1F("trk_chi2rphi_dof", ";#chi^{2}_{r-#phi} / D.O.F.; L1 tracks / 0.2", 100, 0, 20);
-  TH1F* h_match_trk_chi2rphi = new TH1F("match_trk_chi2rphi", ";#chi^{2}_{r-#phi}; L1 tracks / 1.0", 100, 0, 100);
-  TH1F* h_match_trk_chi2rphi_dof =
+  TH1F* h_genuine_trk_chi2rphi = new TH1F("match_trk_chi2rphi", ";#chi^{2}_{r-#phi}; L1 tracks / 1.0", 100, 0, 100);
+  TH1F* h_genuine_trk_chi2rphi_dof =
       new TH1F("match_trk_chi2rphi_dof", ";#chi^{2}_{r-#phi} / D.O.F.; L1 tracks / 0.2", 100, 0, 20);
 
   TH1F* h_trk_chi2rz = new TH1F("trk_chi2rz", ";#chi^{2}_{r-z}; L1 tracks / 1.0", 100, 0, 100);
   TH1F* h_trk_chi2rz_dof = new TH1F("trk_chi2rz_dof", ";#chi^{2}_{r-z} / D.O.F.; L1 tracks / 0.2", 100, 0, 20);
-  TH1F* h_match_trk_chi2rz = new TH1F("match_trk_chi2rz", ";#chi^{2}_{r-z}; L1 tracks / 1.0", 100, 0, 100);
-  TH1F* h_match_trk_chi2rz_dof =
+  TH1F* h_genuine_trk_chi2rz = new TH1F("match_trk_chi2rz", ";#chi^{2}_{r-z}; L1 tracks / 1.0", 100, 0, 100);
+  TH1F* h_genuine_trk_chi2rz_dof =
       new TH1F("match_trk_chi2rz_dof", ";#chi^{2}_{r-z} / D.O.F.; L1 tracks / 0.2", 100, 0, 20);
 
   // Ditto with beam-spot constraint on helix params
   TH1F* h_trk_chi2rphi_dof_beamCon =
       new TH1F("trk_chi2rphi_dof_beamCon", ";#chi^{2}_{r-#phi} / D.O.F.; L1 tracks / 0.2", 100, 0, 20);
-  TH1F* h_match_trk_chi2rphi_dof_beamCon =
+  TH1F* h_genuine_trk_chi2rphi_dof_beamCon =
       new TH1F("match_trk_chi2rphi_dof_beamCon", ";#chi^{2}_{r-#phi} / D.O.F.; L1 tracks / 0.2", 100, 0, 20);
 
   // ----------------------------------------------------------------------------------------------------------------
@@ -790,26 +789,26 @@ void L1TrackNtuplePlot(TString inputRootFile = "L1TrkNtuple",
 
   // chi2 histograms
   // note: last bin is an overflow bin
-  TH1F* h_match_trk_chi2_C_L = new TH1F("match_trk_chi2_C_L", ";#chi^{2}; L1 tracks / 1.0", 100, 0, 100);
-  TH1F* h_match_trk_chi2_I_L = new TH1F("match_trk_chi2_I_L", ";#chi^{2}; L1 tracks / 1.0", 100, 0, 100);
-  TH1F* h_match_trk_chi2_F_L = new TH1F("match_trk_chi2_F_L", ";#chi^{2}; L1 tracks / 1.0", 100, 0, 100);
-  TH1F* h_match_trk_chi2_C_H = new TH1F("match_trk_chi2_C_H", ";#chi^{2}; L1 tracks / 1.0", 100, 0, 100);
-  TH1F* h_match_trk_chi2_I_H = new TH1F("match_trk_chi2_I_H", ";#chi^{2}; L1 tracks / 1.0", 100, 0, 100);
-  TH1F* h_match_trk_chi2_F_H = new TH1F("match_trk_chi2_F_H", ";#chi^{2}; L1 tracks / 1.0", 100, 0, 100);
+  TH1F* h_genuine_trk_chi2_C_L = new TH1F("match_trk_chi2_C_L", ";#chi^{2}; L1 tracks / 1.0", 100, 0, 100);
+  TH1F* h_genuine_trk_chi2_I_L = new TH1F("match_trk_chi2_I_L", ";#chi^{2}; L1 tracks / 1.0", 100, 0, 100);
+  TH1F* h_genuine_trk_chi2_F_L = new TH1F("match_trk_chi2_F_L", ";#chi^{2}; L1 tracks / 1.0", 100, 0, 100);
+  TH1F* h_genuine_trk_chi2_C_H = new TH1F("match_trk_chi2_C_H", ";#chi^{2}; L1 tracks / 1.0", 100, 0, 100);
+  TH1F* h_genuine_trk_chi2_I_H = new TH1F("match_trk_chi2_I_H", ";#chi^{2}; L1 tracks / 1.0", 100, 0, 100);
+  TH1F* h_genuine_trk_chi2_F_H = new TH1F("match_trk_chi2_F_H", ";#chi^{2}; L1 tracks / 1.0", 100, 0, 100);
 
   // chi2/dof histograms
   // note: lastbin is an overflow bin
-  TH1F* h_match_trk_chi2_dof_C_L =
+  TH1F* h_genuine_trk_chi2_dof_C_L =
       new TH1F("match_trk_chi2_dof_C_L", ";#chi^{2} / D.O.F.; L1 tracks / 0.2", 100, 0, 20);
-  TH1F* h_match_trk_chi2_dof_I_L =
+  TH1F* h_genuine_trk_chi2_dof_I_L =
       new TH1F("match_trk_chi2_dof_I_L", ";#chi^{2} / D.O.F.; L1 tracks / 0.2", 100, 0, 20);
-  TH1F* h_match_trk_chi2_dof_F_L =
+  TH1F* h_genuine_trk_chi2_dof_F_L =
       new TH1F("match_trk_chi2_dof_F_L", ";#chi^{2} / D.O.F.; L1 tracks / 0.2", 100, 0, 20);
-  TH1F* h_match_trk_chi2_dof_C_H =
+  TH1F* h_genuine_trk_chi2_dof_C_H =
       new TH1F("match_trk_chi2_dof_C_H", ";#chi^{2} / D.O.F.; L1 tracks / 0.2", 100, 0, 20);
-  TH1F* h_match_trk_chi2_dof_I_H =
+  TH1F* h_genuine_trk_chi2_dof_I_H =
       new TH1F("match_trk_chi2_dof_I_H", ";#chi^{2} / D.O.F.; L1 tracks / 0.2", 100, 0, 20);
-  TH1F* h_match_trk_chi2_dof_F_H =
+  TH1F* h_genuine_trk_chi2_dof_F_H =
       new TH1F("match_trk_chi2_dof_F_H", ";#chi^{2} / D.O.F.; L1 tracks / 0.2", 100, 0, 20);
 
   // ----------------------------------------------------------------------------------------------------------------
@@ -1134,8 +1133,52 @@ void L1TrackNtuplePlot(TString inputRootFile = "L1TrkNtuple",
         h_trk_chi2rz_dof->Fill(chi2rzdof);
 
         h_trk_chi2rphi_dof_beamCon->Fill(chi2rphidof_beamCon);
-      }  //end TRK pt > TP_minPt
 
+        if (trk_genuine->at(it) == 1) {  // Genuine tracks
+
+          h_genuine_trk_chi2->Fill(chi2);
+          h_genuine_trk_chi2_dof->Fill(chi2dof);
+
+          h_genuine_trk_chi2rphi->Fill(chi2rphi);
+          h_genuine_trk_chi2rphi_dof->Fill(chi2rphidof);
+
+          h_genuine_trk_chi2rz->Fill(chi2rz);
+          h_genuine_trk_chi2rz_dof->Fill(chi2rzdof);
+
+          h_genuine_trk_chi2rphi_dof_beamCon->Fill(chi2rphidof_beamCon);
+
+          // central eta
+          if (std::abs(trk_eta->at(it)) < 0.8) {
+            if (trk_pt->at(it) < 8.0) {
+              h_genuine_trk_chi2_C_L->Fill(chi2);
+              h_genuine_trk_chi2_dof_C_L->Fill(chi2dof);
+            } else {
+              h_genuine_trk_chi2_C_H->Fill(chi2);
+              h_genuine_trk_chi2_dof_C_H->Fill(chi2dof);
+            }
+          }
+          // intermediate eta
+          else if (std::abs(trk_eta->at(it)) < 1.6 && std::abs(trk_eta->at(it)) >= 0.8) {
+            if (trk_pt->at(it) < 8.0) {
+              h_genuine_trk_chi2_I_L->Fill(chi2);
+              h_genuine_trk_chi2_dof_I_L->Fill(chi2dof);
+            } else {
+              h_genuine_trk_chi2_I_H->Fill(chi2);
+              h_genuine_trk_chi2_dof_I_H->Fill(chi2dof);
+            }
+          }
+          // forward eta
+          else if (std::abs(trk_eta->at(it)) >= 1.6) {
+            if (trk_pt->at(it) < 8.0) {
+              h_genuine_trk_chi2_F_L->Fill(chi2);
+              h_genuine_trk_chi2_dof_F_L->Fill(chi2dof);
+            } else {
+              h_genuine_trk_chi2_F_H->Fill(chi2);
+              h_genuine_trk_chi2_dof_F_H->Fill(chi2dof);
+            }
+          }
+        }  // end genuine cut
+      }  // end pt cut
       // ----------------------------------------------------------------------------------------------------------------
       // look at track rate and fake rate, etc.
 
@@ -1398,82 +1441,6 @@ void L1TrackNtuplePlot(TString inputRootFile = "L1TrkNtuple",
         thisseed = thisseed - 20;
       if ((L1Tk_seed != 0) && (thisseed != L1Tk_seed))
         continue;
-
-      // ----------------------------------------------------------------------------------------------------------------
-      // fill matchtrk chi2 & chi2/dof histograms before making chi2 cut
-
-      float chi2 = matchtrk_chi2->at(it);
-      float chi2dof = matchtrk_chi2_dof->at(it);
-      float chi2rphi = matchtrk_chi2rphi->at(it);
-      float chi2rphidof = matchtrk_chi2rphi_dof->at(it);
-      float chi2rz = matchtrk_chi2rz->at(it);
-      float chi2rzdof = matchtrk_chi2rz_dof->at(it);
-      float chi2rphidof_beamCon = matchtrk_chi2rphi_dof_beamCon->at(it);
-
-      // create overflow bins by restricting range of chi2
-      int chi2Overflow = 100;
-      int chi2DOFOverflow = 20;  //apprx chi2Overflow / avg. nstubs
-      double buffer = 0.1;
-
-      if (chi2 > chi2Overflow)
-        chi2 = chi2Overflow - buffer;
-      if (chi2dof > chi2DOFOverflow)
-        chi2dof = chi2DOFOverflow - buffer;
-      if (chi2rphi > chi2Overflow)
-        chi2rphi = chi2Overflow - buffer;
-      if (chi2rphidof > chi2DOFOverflow)
-        chi2rphidof = chi2DOFOverflow - buffer;
-      if (chi2rz > chi2Overflow)
-        chi2rz = chi2Overflow - buffer;
-      if (chi2rzdof > chi2DOFOverflow)
-        chi2rzdof = chi2DOFOverflow - buffer;
-      if (chi2rphidof_beamCon > chi2DOFOverflow)
-        chi2rphidof_beamCon = chi2DOFOverflow - buffer;
-
-      if (tp_pt->at(it) > TP_minPt) {  //TP pt > TP_minPt
-
-        h_match_trk_chi2->Fill(chi2);
-        h_match_trk_chi2_dof->Fill(chi2dof);
-
-        h_match_trk_chi2rphi->Fill(chi2rphi);
-        h_match_trk_chi2rphi_dof->Fill(chi2rphidof);
-
-        h_match_trk_chi2rz->Fill(chi2rz);
-        h_match_trk_chi2rz_dof->Fill(chi2rzdof);
-
-        h_match_trk_chi2rphi_dof_beamCon->Fill(chi2rphidof_beamCon);
-
-        // central eta
-        if (std::abs(tp_eta->at(it)) < 0.8) {
-          if (tp_pt->at(it) < 8.0) {
-            h_match_trk_chi2_C_L->Fill(chi2);
-            h_match_trk_chi2_dof_C_L->Fill(chi2dof);
-          } else {
-            h_match_trk_chi2_C_H->Fill(chi2);
-            h_match_trk_chi2_dof_C_H->Fill(chi2dof);
-          }
-        }
-        // intermediate eta
-        else if (std::abs(tp_eta->at(it)) < 1.6 && std::abs(tp_eta->at(it)) >= 0.8) {
-          if (tp_pt->at(it) < 8.0) {
-            h_match_trk_chi2_I_L->Fill(chi2);
-            h_match_trk_chi2_dof_I_L->Fill(chi2dof);
-          } else {
-            h_match_trk_chi2_I_H->Fill(chi2);
-            h_match_trk_chi2_dof_I_H->Fill(chi2dof);
-          }
-        }
-        // forward eta
-        else if (std::abs(tp_eta->at(it)) >= 1.6) {
-          if (tp_pt->at(it) < 8.0) {
-            h_match_trk_chi2_F_L->Fill(chi2);
-            h_match_trk_chi2_dof_F_L->Fill(chi2dof);
-          } else {
-            h_match_trk_chi2_F_H->Fill(chi2);
-            h_match_trk_chi2_dof_F_H->Fill(chi2dof);
-          }
-        }
-      }  //end TP pt > TP_minPt
 
       // ----------------------------------------------------------------------------------------------------------------
       // cut on chi2?
@@ -2561,8 +2528,7 @@ void L1TrackNtuplePlot(TString inputRootFile = "L1TrkNtuple",
     type = type + pttxt;
   }
 
-//   TFile* fout = new TFile(inputDir + "output_" + inputRootFile + ".root", "recreate");
-  TFile* fout = new TFile(inputDir + "output_" + type + ".root", "recreate");
+  TFile* fout = new TFile(inputDir + "output_" + inputRootFile + ".root", "recreate");
 
   // -------------------------------------------------------------------------------------------
   // draw and save plots
@@ -2976,29 +2942,29 @@ void L1TrackNtuplePlot(TString inputRootFile = "L1TrkNtuple",
     c.SaveAs(DIR + type + "_nPS.pdf");
   }
 
-  makeAllAndTruePDF(type, DIR, "trk_chi2", h_trk_chi2, h_match_trk_chi2);
-  makeAllAndTruePDF(type, DIR, "trk_chi2_dof", h_trk_chi2_dof, h_match_trk_chi2_dof);
-  makeAllAndTruePDF(type, DIR, "trk_chi2rphi", h_trk_chi2rphi, h_match_trk_chi2rphi);
-  makeAllAndTruePDF(type, DIR, "trk_chi2rphi_dof", h_trk_chi2rphi_dof, h_match_trk_chi2rphi_dof);
-  makeAllAndTruePDF(type, DIR, "trk_chi2rz", h_trk_chi2rz, h_match_trk_chi2rz);
-  makeAllAndTruePDF(type, DIR, "trk_chi2rz_dof", h_trk_chi2rz_dof, h_match_trk_chi2rz_dof);
+  makeAllAndTruePDF(type, DIR, "trk_chi2", h_trk_chi2, h_genuine_trk_chi2);
+  makeAllAndTruePDF(type, DIR, "trk_chi2_dof", h_trk_chi2_dof, h_genuine_trk_chi2_dof);
+  makeAllAndTruePDF(type, DIR, "trk_chi2rphi", h_trk_chi2rphi, h_genuine_trk_chi2rphi);
+  makeAllAndTruePDF(type, DIR, "trk_chi2rphi_dof", h_trk_chi2rphi_dof, h_genuine_trk_chi2rphi_dof);
+  makeAllAndTruePDF(type, DIR, "trk_chi2rz", h_trk_chi2rz, h_genuine_trk_chi2rz);
+  makeAllAndTruePDF(type, DIR, "trk_chi2rz_dof", h_trk_chi2rz_dof, h_genuine_trk_chi2rz_dof);
   makeAllAndTruePDF(
-      type, DIR, "trk_chi2rphi_dof_beamCon", h_trk_chi2rphi_dof_beamCon, h_match_trk_chi2rphi_dof_beamCon);
+      type, DIR, "trk_chi2rphi_dof_beamCon", h_trk_chi2rphi_dof_beamCon, h_genuine_trk_chi2rphi_dof_beamCon);
 
   if (doDetailedPlots) {
-    h_match_trk_chi2_C_L->Write();
-    h_match_trk_chi2_I_L->Write();
-    h_match_trk_chi2_F_L->Write();
-    h_match_trk_chi2_C_H->Write();
-    h_match_trk_chi2_I_H->Write();
-    h_match_trk_chi2_F_H->Write();
+    h_genuine_trk_chi2_C_L->Write();
+    h_genuine_trk_chi2_I_L->Write();
+    h_genuine_trk_chi2_F_L->Write();
+    h_genuine_trk_chi2_C_H->Write();
+    h_genuine_trk_chi2_I_H->Write();
+    h_genuine_trk_chi2_F_H->Write();
 
-    h_match_trk_chi2_dof_C_L->Write();
-    h_match_trk_chi2_dof_I_L->Write();
-    h_match_trk_chi2_dof_F_L->Write();
-    h_match_trk_chi2_dof_C_H->Write();
-    h_match_trk_chi2_dof_I_H->Write();
-    h_match_trk_chi2_dof_F_H->Write();
+    h_genuine_trk_chi2_dof_C_L->Write();
+    h_genuine_trk_chi2_dof_I_L->Write();
+    h_genuine_trk_chi2_dof_F_L->Write();
+    h_genuine_trk_chi2_dof_C_H->Write();
+    h_genuine_trk_chi2_dof_I_H->Write();
+    h_genuine_trk_chi2_dof_F_H->Write();
   }
 
   // ----------------------------------------------------------------------------------------------------------------
