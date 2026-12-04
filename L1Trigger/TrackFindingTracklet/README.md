@@ -93,5 +93,3 @@ DataFormat      Base class to represent formats of a specific variable at a spec
 DataFormats     ESProduct which provides access to all DataFormats used by Track Trigger emulators
 
 Setup           ESProduct providing run time constants configuring Track Trigger emulators
-
-
