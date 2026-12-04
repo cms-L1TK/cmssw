@@ -94,14 +94,6 @@ void TripletEngineUnit::reset() {
   goodtriplet__ = false;
   candtriplets_.reset();
 
-  n_triplets_tested_= 0;
-  n_skipped_bad_= 0;
-  n_rej_outer_= 0;
-  n_rej_outer_pair_bend_= 0;
-  n_rej_pair_= 0;
-  n_rej_inner_= 0;
-  n_rej_in_mem_pair_ = 0;
-  
 }
 
 void TripletEngineUnit::step() {
@@ -193,7 +185,6 @@ void TripletEngineUnit::step() {
     if (settings_->debugTracklet()) {
       edm::LogVerbatim("Tracklet") << "Outer stub rejected";
     }
-    n_rej_outer_++;
     advanceOuterStub();   
     return;  
   }
@@ -210,7 +201,6 @@ void TripletEngineUnit::step() {
     int window = pairphiwindow_->lookup(phibend_index);
     if (window < 0) {           // no track compatible with dphi_out and the two bends at all
       advanceOuterStub();
-      n_rej_outer_pair_bend_++;
       return;
     }
     int half = 1 << (nbitsfinephiinnerdiff_ - 1);
@@ -229,17 +219,12 @@ void TripletEngineUnit::step() {
 
   if (!innerEntryCompatible(nproj_in_, rzstart_in_pair, rzlast_in_pair, dphi_in_lo, dphi_in_hi)) {
     advanceInnerBin();
-    n_rej_in_mem_pair_++;
     return;
   }
 
   // retrieve inner stub
-  n_triplets_tested_++;
   int ibin_in = trpdata_.start_in_ + next_in_;
   const VMStubTE& innervmstub = innervmstubs_[inmem_]->getVMStubTEBinned(ibin_in, istub_in_);
-//   if (innervmstub.stub()->layerdisk() >= N_LAYER)
-//     std::cout << "INNER BENDBITS seed " << iSeed_ << " PS " << innervmstub.stub()->isPSmodule()
-//             << " nbits " << innervmstub.bend().nbits() << std::endl;
 
   // info for phi / bend cuts on inner
   FPGAWord ifinephiinner = innervmstub.finephi();
@@ -300,19 +285,14 @@ void TripletEngineUnit::step() {
       edm::LogVerbatim("Tracklet") << "Inner stub rejected";
     }
     trpdata_.bad_inner_stub_[badInnerIndex()] = true;
-    n_rej_inner_++;
   } else if (!in_pair_rz) {  // inner stub outside the r/z window from the pair
-//     int miss = (rzfine_in_abs < rzfinelo_in_pair) ? rzfine_in_abs - rzfinelo_in_pair : rzfine_in_abs - rzfinehi_in_pair;
-//     std::cout << "PAIRRZMISS," << iSeed_ << "," << miss << std::endl;
     if (settings_->debugTracklet()) {
       edm::LogVerbatim("Tracklet") << "Inner stub rejected because not passing r/z cut from pair";
     }
-    n_rej_pair_++;
   } else if (!in_pair_window){  // inner stub not passing phi cut from pair
     if (settings_->debugTracklet()) {
       edm::LogVerbatim("Tracklet") << "Inner stub rejected because not passing phi cut from pair";
     }
-    n_rej_inner_++;
   } else {  // condition on inner stub satisfied
 
     candtriplet_ =
@@ -341,7 +321,6 @@ void TripletEngineUnit::advanceIndices() {
           istub_out_ = 0;
           nproj_in_ = 0;
           nproj_out_ = 0;
-//           if (iSeed_ == 8) std::cout << "METRIC_TEU_EXACT_TRIPLETS: " << n_triplets_tested_ << std::endl;
           idle_ = true;
           return;
         }
@@ -369,7 +348,6 @@ void TripletEngineUnit::advanceInnerBin() {
         istub_out_ = 0;
         nproj_in_ = 0;
         nproj_out_ = 0;
-//         if (iSeed_ == 8) std::cout << "METRIC_TEU_EXACT_TRIPLETS: " << n_triplets_tested_ << std::endl;
         idle_ = true;
         return;
       }
