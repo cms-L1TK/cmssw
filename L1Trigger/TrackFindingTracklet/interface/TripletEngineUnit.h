@@ -15,17 +15,17 @@ namespace trklet {
   class L1TStub;
 
   struct TrpEData {
-    const Stub* stub_;
-    int start_out_;
-    int start_in_;
-    int rzbinfirst_out_;
-    int rzdiffmax_out_;
-    int rzbinfirst_in_;
-    int rzdiffmax_in_;
+    const Stub* stub_ = nullptr;
+    int start_out_ = 0;
+    int start_in_ = 0;
+    int rzbinfirst_out_ = 0;
+    int rzdiffmax_out_ = 0;
+    int rzbinfirst_in_ = 0;
+    int rzdiffmax_in_ = 0;
     int middlefinephi_;
     FPGAWord middlebend_;
-    unsigned int max_nbins_;
-    unsigned int max_nstubs_;
+    unsigned int max_nbins_ = 0;
+    unsigned int max_nstubs_= 0;
     std::vector<uint8_t> bad_inner_stub_;
     std::vector<uint8_t> rzbinfirst_in_pair_;
     std::vector<uint8_t> rzstart_in_pair_;
@@ -118,14 +118,6 @@ namespace trklet {
     unsigned int phi_in_ = 0;
     
     bool idle_ = true;
-
-    int n_triplets_tested_; 
-    int n_skipped_bad_;
-    int n_rej_outer_;
-    int n_rej_outer_pair_bend_;
-    int n_rej_pair_;
-    int n_rej_inner_;
-    int n_rej_in_mem_pair_;
 
     const TrackletLUT* pttablemiddle_;
     const TrackletLUT* pttableouter_;
