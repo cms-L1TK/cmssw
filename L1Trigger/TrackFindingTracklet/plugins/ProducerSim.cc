@@ -52,6 +52,10 @@ namespace trklet {
     // perform tfp
     void tfp(L1TrackCollection&);
 
+    // Temporary function to calculate uncertainty in stub phi coord correctly.
+    // Should be moved to SensorModule::dPhi() after validation
+    static double stubDPhi(const trackerDTC::SensorModule* sm, const Setup* setup, double r, double inv2R);
+
     struct Track;
     struct Stub {
       Stub(const TTStubRef&, const L1Track&, const Setup*);
@@ -79,6 +83,7 @@ namespace trklet {
       void calcProj();
       const Setup* setup_;
       const L1Track* l1Track_;
+      // x0-x4 = (rInv, phi, tanL, z0, d0)
       double x0_ = 0.;
       double x1_ = 0.;
       double x2_ = 0.;
@@ -413,6 +418,30 @@ namespace trklet {
     }
   }
 
+  // Temporary function to calculate uncertainty in stub phi coord correctly.
+  // Should be moved to SensorModule::dPhi() after validation
+  double ProducerSim::stubDPhi(const trackerDTC::SensorModule* sm, const Setup* setup, double r, double inv2R) {
+    // Cfg param to switch between old buggy & new fixed dPhi calculation.
+    const bool useCorrectedDPhi = true;
+
+    double dPhi = 0;
+    if (useCorrectedDPhi) {
+      // module type as in SensorModule::module()
+      const int type = sm->barrel() ? (sm->psModule() ? (sm->tilted() ? 2 : 1) : 0) : (sm->psModule() ? 4 : 3);
+      const trackerDTC::Setup* dtc = setup->dtc();
+      // dR allows for stub r uncertainty
+      // smScattering = tunable param = 0.5, allows for scattering.
+      // pitchRow = allows for sensor resolution
+      // smAddPhiUncertainty = tunable const about 0.003 rads (due to missing correction for non-radial endcap 2S strips?).
+      dPhi = ((sm->dR() + dtc->smScattering()) * std::abs(inv2R)) + sm->pitchRow() / r + dtc->smAddPhiUncertainty(type);
+    } else {
+      // Recently changed in SensorModule to
+      // scattering_ * std::abs(inv2R) + pitchRow_ / r;
+      dPhi = sm->dPhi(r, inv2R);
+    }
+    return dPhi;
+  }
+
   ProducerSim::Track::Track(const L1Track& l1Track, const Setup* setup)
       : setup_(setup),
         l1Track_(&l1Track),
@@ -431,11 +460,13 @@ namespace trklet {
     H_ = gp.perp();
     m0_ = tt::deltaPhi(gp.phi() - phiR);
     m1_ = gp.z();
-    d0_ = .5 * sm_->dPhi(H_, x0);
+    d0_ = .5 * stubDPhi(sm_, setup_, H_, x0);
     d1_ = .5 * sm_->dZ(x2);
     v0_ = std::pow(d0_, 2) / 3.;
     v1_ = std::pow(d1_, 2) / 3.;
-    // apply HO corrections
+    // apply corrections for HO helix params.
+    // TO FIX: Currently neglects non-radial 2S strips.
+    // TO FIX: If know helix r-z params, can eliminate contribution to stub dPhi uncertainty from stub dR.
     if (x0 == 0. || x4 > H_)
       return;
     const double H2 = std::pow(H_, 2);
