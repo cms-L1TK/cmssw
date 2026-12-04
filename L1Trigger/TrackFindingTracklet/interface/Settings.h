@@ -249,6 +249,12 @@ namespace trklet {
 
     double rinvmax() const { return 0.01 * c_ * bfield_ / ptmin_; }
 
+    double displaced_ptmin_{2.};  //Minimum pt cut
+    double minPtForDisplaced() const { return displaced_ptmin_; }
+    double rinvmaxDisplaced() const { return 0.01 * c_ * bfield_ / displaced_ptmin_; }
+    double displaced_d0max_{10};
+    double d0maxDisplaced() const { return displaced_d0max_; }
+
     int alphashift() const { return alphashift_; }
     int nbitsalpha() const { return nbitsalpha_; }
     int alphaBitsTable() const { return alphaBitsTable_; }
@@ -716,18 +722,20 @@ namespace trklet {
                                                          {Seed::D1D2L2, {{2, 3, 3}}}};  //D1D2L2
 
     //These are the number of bits used for the VM regions in the TE by seedindex
-    std::map<unsigned int, std::array<int, 3>> nphireg_{{Seed::L1L2, {{5, 5, 0}}},     //L1L2
-                                                        {Seed::L2L3, {{4, 5, 0}}},     //L2L3
-                                                        {Seed::L3L4, {{4, 5, 0}}},     //L3L4
-                                                        {Seed::L5L6, {{4, 5, 0}}},     //L5L6
-                                                        {Seed::D1D2, {{4, 5, 0}}},     //D1D2
-                                                        {Seed::D3D4, {{4, 5, 0}}},     //D3D4
-                                                        {Seed::L1D1, {{4, 5, 0}}},     //L1D1
-                                                        {Seed::L2D1, {{3, 5, 0}}},     //L2D1
-                                                        {Seed::L3L4L2, {{4, 4, 0}}},   //L3L4L2
-                                                        {Seed::L5L6L4, {{4, 4, 0}}},   //L5L6L4
-                                                        {Seed::L2L3D1, {{5, 4, 4}}},   //L2L3D1
-                                                        {Seed::D1D2L2, {{4, 4, 4}}}};  //D1D2L2
+    std::map<unsigned int, std::array<int, 3>> nphireg_{
+        {Seed::L1L2, {{5, 5, 0}}},    //L1L2
+        {Seed::L2L3, {{4, 5, 0}}},    //L2L3
+        {Seed::L3L4, {{4, 5, 0}}},    //L3L4
+        {Seed::L5L6, {{4, 5, 0}}},    //L5L6
+        {Seed::D1D2, {{4, 5, 0}}},    //D1D2
+        {Seed::D3D4, {{4, 5, 0}}},    //D3D4
+        {Seed::L1D1, {{4, 5, 0}}},    //L1D1
+        {Seed::L2D1, {{3, 5, 0}}},    //L2D1
+        {Seed::L3L4L2, {{4, 5, 0}}},  //L3L4L2, was {4, 4, 0}
+        {Seed::L5L6L4, {{4, 5, 0}}},  //L5L6L4, was {4, 4, 0}
+        {Seed::L2L3D1, {{5, 4, 4}}},  //L2L3D1
+        {Seed::D1D2L2, {{4, 4, 3}}},  //D1D2L2. was {4, 4, 4}
+    };
 
     // These are the number of bits to represent lutval for VM memories in TE
     std::map<unsigned int, std::array<int, 3>> lutwidthtab_{{Seed::L1L2, {{10, 6, 0}}},    //L1L2
@@ -944,14 +952,18 @@ namespace trklet {
 
     double FEbendcut = sqrt(1 / 6.0);
 
-    double bendcutTE_[N_SEED_PROMPT][2] = {{2.2 * FEbendcut, 2.5 * FEbendcut},   //L1L2
-                                           {2.0 * FEbendcut, 2.0 * FEbendcut},   //L2L3
-                                           {2.0 * FEbendcut, 2.6 * FEbendcut},   //L3L4
-                                           {2.4 * FEbendcut, 2.4 * FEbendcut},   //L5L6
-                                           {2.5 * FEbendcut, 2.2 * FEbendcut},   //D1D2 PS
-                                           {2.0 * FEbendcut, 2.0 * FEbendcut},   //D3D4 PS
-                                           {2.0 * FEbendcut, 2.4 * FEbendcut},   //L1D1 PS
-                                           {2.2 * FEbendcut, 2.2 * FEbendcut}};  //L2D1 PS
+    double bendcutTE_[N_SEED][2] = {{2.2 * FEbendcut, 2.5 * FEbendcut},   //L1L2
+                                    {2.0 * FEbendcut, 2.0 * FEbendcut},   //L2L3
+                                    {2.0 * FEbendcut, 2.6 * FEbendcut},   //L3L4
+                                    {2.4 * FEbendcut, 2.4 * FEbendcut},   //L5L6
+                                    {2.5 * FEbendcut, 2.2 * FEbendcut},   //D1D2 PS
+                                    {2.0 * FEbendcut, 2.0 * FEbendcut},   //D3D4 PS
+                                    {2.0 * FEbendcut, 2.4 * FEbendcut},   //L1D1 PS
+                                    {2.2 * FEbendcut, 2.2 * FEbendcut},   //L2D1 PS
+                                    {2.5 * FEbendcut, 2.5 * FEbendcut},   //L2L3L4
+                                    {2.5 * FEbendcut, 2.5 * FEbendcut},   //L4L5L6
+                                    {2.5 * FEbendcut, 2.5 * FEbendcut},   //L2L3D1
+                                    {100 * FEbendcut, 100 * FEbendcut}};  //D1D2L2
 
     double bendcutME_[N_LAYER + 2 * N_DISK] = {2.0 * FEbendcut,   //0  L1
                                                2.5 * FEbendcut,   //1  L2
