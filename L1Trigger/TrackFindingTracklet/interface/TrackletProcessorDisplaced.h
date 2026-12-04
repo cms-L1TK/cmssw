@@ -44,13 +44,9 @@ namespace trklet {
 
     double compute_deltaPhi(double rho, double d0, double r1, double r2);
 
-    double compute_dphimax(const std::vector<float>& d0_vals,
-                           const double rinv,
-                           double r1min,
-                           double r1max,
-                           double r2min,
-                           double r2max);
-                                                   
+    double compute_dphimax(
+        const std::vector<float>& d0_vals, const double rinv, double r1min, double r1max, double r2min, double r2max);
+
     int compute_nfinephibins(int layerdisk, int iSeed_, double dphimax);
     static unsigned int vmteRow(const VMStubsTEMemory* mem, unsigned int layerdisk);
 
@@ -70,19 +66,19 @@ namespace trklet {
     int secondphibits_;
     int thirdphibits_;
 
-    int nbitsfinephi_; 
-    int nbitsfinephiouterdiff_; 
-    int nbitsfinephiinnerdiff_; 
+    int nbitsfinephi_;
+    int nbitsfinephiouterdiff_;
+    int nbitsfinephiinnerdiff_;
 
     int nbitszfinebintable_;
     int nbitsrfinebintable_;
 
-    TrackletLUT innerTable_;       //projection to next layer/disk
-    TrackletLUT innerThirdTable_;  //projection to third disk/layer
+    TrackletLUT innerTable_;          //projection to next layer/disk
+    TrackletLUT innerThirdTable_;     //projection to third disk/layer
     TrackletLUT innerFromPairTable_;  //projection to third disk/layer
 
-    TrackletLUT useOuterRegiontable_;   // phi LUT
-    TrackletLUT useInnerRegiontable_;   // phi LUT
+    TrackletLUT useOuterRegiontable_;  // phi LUT
+    TrackletLUT useInnerRegiontable_;  // phi LUT
 
     TrackletLUT pttablemiddle_;
     TrackletLUT pttableouter_;
@@ -102,8 +98,7 @@ namespace trklet {
     std::vector<AllStubsMemory*> outerallstubs_;
 
     std::vector<unsigned int> innervmrow_;  // Settings row used by VMRouterCM for each third-layer VM memory
-    std::vector<unsigned int> outervmrow_;  // same for the outer VM memories (for the usereg cut) 
-    
+    std::vector<unsigned int> outervmrow_;  // same for the outer VM memories (for the usereg cut)
   };
 
 };  // namespace trklet

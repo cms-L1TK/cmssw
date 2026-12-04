@@ -25,7 +25,7 @@ namespace trklet {
     int middlefinephi_;
     FPGAWord middlebend_;
     unsigned int max_nbins_ = 0;
-    unsigned int max_nstubs_= 0;
+    unsigned int max_nstubs_ = 0;
     std::vector<uint8_t> bad_inner_stub_;
     std::vector<uint8_t> rzbinfirst_in_pair_;
     std::vector<uint8_t> rzstart_in_pair_;
@@ -53,8 +53,7 @@ namespace trklet {
                       const TrackletLUT* pairphiwindow,
                       std::vector<VMStubsTEMemory*> innervmstubs,
                       std::vector<VMStubsTEMemory*> outervmstubs,
-                      const std::vector<unsigned int>& innervmrow
-                      );
+                      const std::vector<unsigned int>& innervmrow);
 
     ~TripletEngineUnit() = default;
 
@@ -79,10 +78,10 @@ namespace trklet {
     void advanceOuterStub();
 
     bool innerEntryCompatible(unsigned int, int, int, int, int) const;
-    size_t badInnerIndex() const ;
-    bool nextGoodInner() ;
+    size_t badInnerIndex() const;
+    bool nextGoodInner();
 
-    void step();    
+    void step();
 
     const Stub* innerStub() const { return trpdata_.stub_; }
 
@@ -116,7 +115,7 @@ namespace trklet {
     unsigned int nproj_in_ = 0;
     unsigned int phi_out_ = 0;
     unsigned int phi_in_ = 0;
-    
+
     bool idle_ = true;
 
     const TrackletLUT* pttablemiddle_;
@@ -125,9 +124,9 @@ namespace trklet {
     const TrackletLUT* pttableinner_;
     const TrackletLUT* pairphiwindow_;
 
-    std::vector<int> innervmshift_;  // per inner VM memory: log2(middle fine-phi bins per VM bin)
+    std::vector<int> innervmshift_;         // per inner VM memory: log2(middle fine-phi bins per VM bin)
     std::vector<unsigned int> innervmrow_;  // per inner VM memory: log2(middle fine-phi bins per VM bin)
-    
+
     std::tuple<const Stub*, const Stub*, const Stub*> candtriplet_, candtriplet__;
     bool goodtriplet_ = false;
     bool goodtriplet__ = false;
