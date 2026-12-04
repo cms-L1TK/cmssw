@@ -30,7 +30,7 @@ std::vector<const trackerDTC::SensorModule*> TrackletLUT::getSensorModules(
   std::vector<const trackerDTC::SensorModule*> sensorModules;
 
   double z0 = settings_.z0cut();
-  if (isExtendedSeed) // not using settings_.isExtended as we may have different z0 cuts for prompt and displaced seeds
+  if (isExtendedSeed) // not using settings_.isExtended as we want to have different z0 cuts for prompt and displaced seeds
     z0 = settings_.disp_z0cut();
 
   for (auto& sm : setup_->sensorModules()) {
@@ -46,7 +46,7 @@ std::vector<const trackerDTC::SensorModule*> TrackletLUT::getSensorModules(
       double zmin = std::abs(sm.z()) - term * std::abs(sm.cosTilt());
       double zmax = std::abs(sm.z()) + term * std::abs(sm.cosTilt());
 
-      //z0_max is swapped here so that the comparison down 5 lines is from same origin (+/- z0)
+      //z0_max is swapped here so that the comparison down 3 lines is from same origin (+/- z0)
       double mod_tan_max = tan_theta(rmin, zmax, z0, false);
       double mod_tan_min = tan_theta(rmax, zmin, z0, true);
 
@@ -301,7 +301,6 @@ void TrackletLUT::initTPlut(bool fillOrig,
   double dfinephi = settings_.dphisectorHG() / nfinephibins;
 
   int projrbits = 3;
-  // L3L4L2 was not included in the other TP
   if (iSeed == Seed::L1L2   || iSeed == Seed::L2L3 || iSeed == Seed::L3L4 || iSeed == Seed::L5L6 || \
       iSeed == Seed::L3L4L2 || iSeed == Seed::L5L6L4 || \
       (iSeed == Seed::L2L3D1 && !isThirdStub ) || \
@@ -376,7 +375,7 @@ void TrackletLUT::initTPlut(bool fillOrig,
       if (isThirdStub && iSeed == Seed::L2L3D1) {
         // L2L3D1 third stub (D1): follow the VM binning of getVMRLookup for L2L3D1:
         // 8 r-bins over [rminspec, rmaxdisk] 
-        constexpr double rminspec = 40.0;  // keep in sync with rminspec in getVMRLookup / getVMRLookupTriplet
+        double rminspec = settings_.rmindiskl2overlapvm();  // keep in sync with rminspec in getVMRLookup / getVMRLookupTriplet
         rproj[0] = rminspec + irprojbin * (settings_.rmaxdisk() - rminspec) / projrbins;
         rproj[1] = rminspec + (irprojbin + 1) * (settings_.rmaxdisk() - rminspec) / projrbins;
       } else if (iSeed == Seed::D1D2 || iSeed == Seed::D3D4 || iSeed == Seed::L1D1 || iSeed == Seed::L2D1 || \
@@ -397,175 +396,175 @@ void TrackletLUT::initTPlut(bool fillOrig,
       // PS entries use bend codes 0..7 only, the other 8 slots are false.
       const bool splitPS = isExtendedSeed && !fillOrig && layerdisk2 >= N_LAYER;
       for (int ips = 0; ips < (splitPS ? 2 : 1); ips++) {
-      const bool psproj = splitPS ? (ips == 1) : isPSproj;
-      const unsigned int nbendbitsprojps = psproj ? N_BENDBITS_PS : N_BENDBITS_2S;
+        const bool psproj = splitPS ? (ips == 1) : isPSproj;
+        const unsigned int nbendbitsprojps = psproj ? N_BENDBITS_PS : N_BENDBITS_2S;
 
-      //Determine bend cuts using geometry
-      std::vector<std::array<double, 2>> bend_cuts_orig;
-      std::vector<std::array<double, 2>> bend_cuts_proj;
+        //Determine bend cuts using geometry
+        std::vector<std::array<double, 2>> bend_cuts_orig;
+        std::vector<std::array<double, 2>> bend_cuts_proj;
+  
+        if (settings_.useCalcBendCuts) {
+          std::vector<const trackerDTC::SensorModule*> smorig;
+          std::vector<const trackerDTC::SensorModule*> smproj;
 
-      if (settings_.useCalcBendCuts) {
-        std::vector<const trackerDTC::SensorModule*> smorig;
-        std::vector<const trackerDTC::SensorModule*> smproj;
+          if (iSeed == Seed::L1L2 || iSeed == Seed::L2L3 || iSeed == Seed::L3L4 || iSeed == Seed::L5L6 || \
+              iSeed == Seed::L3L4L2 || iSeed == Seed::L5L6L4 || (iSeed == Seed::L2L3D1 && !isThirdStub) || (iSeed == Seed::D1D2L2 && isThirdStub)) {
+            double proj_tan_max = tan_theta(settings_.rmean(layerdisk2), settings_.zlength(), z0, true);
+            std::array<double, 2> tan_range = {{0, proj_tan_max}};
 
-        if (iSeed == Seed::L1L2 || iSeed == Seed::L2L3 || iSeed == Seed::L3L4 || iSeed == Seed::L5L6 || \
-            iSeed == Seed::L3L4L2 || iSeed == Seed::L5L6L4 || (iSeed == Seed::L2L3D1 && !isThirdStub) || (iSeed == Seed::D1D2L2 && isThirdStub)) {
-          double proj_tan_max = tan_theta(settings_.rmean(layerdisk2), settings_.zlength(), z0, true);
-          std::array<double, 2> tan_range = {{0, proj_tan_max}};
+            // find all the sensor modules lying between 0 and tan_theta = tan_max
+            smproj = getSensorModules(layerdisk2, psproj, isExtendedSeed, tan_range);
+            smorig = getSensorModules(layerdisk1, isPSorig, isExtendedSeed, tan_range);
 
-          // find all the sensor modules lying between 0 and tan_theta = tan_max
-          smproj = getSensorModules(layerdisk2, psproj, isExtendedSeed, tan_range);
-          smorig = getSensorModules(layerdisk1, isPSorig, isExtendedSeed, tan_range);
+          } else {
+            // projection into a disk: L1D1, L2D1, D1D2, D3D4,
+            // L2L3D1 third stub (L2 -> D1), D1D2L2 outer stub (D1 -> D2)
+            double proj_tan_min = tan_theta(rproj[1], settings_.zmindisk(layerdisk2 - N_LAYER), z0, false);
+            double proj_tan_max = tan_theta(rproj[0], settings_.zmaxdisk(layerdisk2 - N_LAYER), z0, true);
+  
+            if (isExtendedSeed && fillOrig) {
+              // orig table: the projected disk holds PS and 2S modules, use both to define the tan(theta) range
+              smproj = getSensorModules(layerdisk2, true, isExtendedSeed, {{proj_tan_min, proj_tan_max}});
+              auto sm2S = getSensorModules(layerdisk2, false, isExtendedSeed, {{proj_tan_min, proj_tan_max}});
+              smproj.insert(smproj.end(), sm2S.begin(), sm2S.end());
+            } else {
+              smproj = getSensorModules(layerdisk2, psproj, isExtendedSeed, {{proj_tan_min, proj_tan_max}});
+            }
+  
+            std::array<double, 2> tan_range = getTanRange(smproj);
+            smorig = getSensorModules(layerdisk1, isPSorig, isExtendedSeed, tan_range);
+          }
+
+          bend_cuts_orig = getBendCut(layerdisk1, smorig, isPSorig, settings_.bendcutTE(iSeed, true));
+          bend_cuts_proj = getBendCut(layerdisk2, smproj, psproj, settings_.bendcutTE(iSeed, false));
 
         } else {
-          // projection into a disk: L1D1, L2D1, D1D2, D3D4,
-          // L2L3D1 third stub (L2 -> D1), D1D2L2 outer stub (D1 -> D2)
-          double proj_tan_min = tan_theta(rproj[1], settings_.zmindisk(layerdisk2 - N_LAYER), z0, false);
-          double proj_tan_max = tan_theta(rproj[0], settings_.zmaxdisk(layerdisk2 - N_LAYER), z0, true);
-
-          if (isExtendedSeed && fillOrig) {
-            // orig table: the projected disk holds PS and 2S modules, use both to define the tan(theta) range
-            smproj = getSensorModules(layerdisk2, true, isExtendedSeed, {{proj_tan_min, proj_tan_max}});
-            auto sm2S = getSensorModules(layerdisk2, false, isExtendedSeed, {{proj_tan_min, proj_tan_max}});
-            smproj.insert(smproj.end(), sm2S.begin(), sm2S.end());
-          } else {
-            smproj = getSensorModules(layerdisk2, psproj, isExtendedSeed, {{proj_tan_min, proj_tan_max}});
+          for (int ibend = 0; ibend < (1 << nbendbitsorig); ibend++) {
+            double mid = settings_.benddecode(ibend, layerdisk1, isPSorig);
+            double cut = settings_.bendcutte(ibend, layerdisk1, isPSorig);
+            bend_cuts_orig.push_back({{mid, cut}});
           }
-
-          std::array<double, 2> tan_range = getTanRange(smproj);
-          smorig = getSensorModules(layerdisk1, isPSorig, isExtendedSeed, tan_range);
-        }
-
-        bend_cuts_orig = getBendCut(layerdisk1, smorig, isPSorig, settings_.bendcutTE(iSeed, true));
-        bend_cuts_proj = getBendCut(layerdisk2, smproj, psproj, settings_.bendcutTE(iSeed, false));
-
-      } else {
-        for (int ibend = 0; ibend < (1 << nbendbitsorig); ibend++) {
-          double mid = settings_.benddecode(ibend, layerdisk1, isPSorig);
-          double cut = settings_.bendcutte(ibend, layerdisk1, isPSorig);
-          bend_cuts_orig.push_back({{mid, cut}});
-        }
-        for (int ibend = 0; ibend < (1 << nbendbitsprojps); ibend++) {
-          double mid = settings_.benddecode(ibend, layerdisk2, psproj);
-          double cut = settings_.bendcutte(ibend, layerdisk2, psproj);
-          bend_cuts_proj.push_back({{mid, cut}});
-        }
-      }
-
-      double bendorigmin = 20.0;
-      double bendorigmax = -20.0;
-      double bendprojmin = 20.0;
-      double bendprojmax = -20.0;
-      double rinvmin = 1.0;
-      double rinvmax = -1.0;
-      double absrinvmin = 1.0;
-
-      double rinvcutte = isExtendedSeed ? settings_.rinvmaxDisplaced() : settings_.rinvcutte();
-      double d0max = settings_.d0maxDisplaced(); 
-
-      // for displaced seeds: scan d0 so that the pt and bend cuts are valid for |d0| <= d0max.
-      // same calculation as in TrackletProcessorDisplaced::compute_phi: phi(r) ~ -r*rinv/2 + d0/r
-      //   -> dphi-implied curvature (d0=0 circle) : rinv0 = rinv + 2*d0/(r1*r2)
-      //   -> local crossing angle at radius r     : equivalent curvature rinv + 2*d0/r^2
-      const int nd0 = isExtendedSeed ? 21 : 1; // scanning on 21 values, TBD: can I just take min and max within the range?
-      bool anypass = false;  // at least one (corner, d0) point satisfies the pt cut
-
-      for (int i2 = 0; i2 < 2; i2++) {
-        for (int i3 = 0; i3 < 2; i3++) {
-          double rorig = 0.0;
-          if (iSeed == Seed::D1D2 || iSeed == Seed::D3D4 || (iSeed == Seed::D1D2L2 && !isThirdStub)) {
-            rorig = rproj[i3] * settings_.zmean(layerdisk1 - N_LAYER) / settings_.zmean(layerdisk2 - N_LAYER);
-          } else if (iSeed == Seed::D1D2L2 && isThirdStub) {
-            rorig = (i3 == 0) ? settings_.rmindiskvm() : settings_.rmaxdiskvm();
-          } else {
-            rorig = settings_.rmean(layerdisk1);
-          }
-          if (settings_.useCalcBendCuts && !isThirdStub && rorig >= rproj[i3])
-            continue;
-          if (rorig == rproj[i3])
-            continue;
-
-          // curvature of the d0 = 0 circle through the two points 
-          const double rinv0 = (rorig < rproj[i3]) ? rinv(0.0, -dphi[i2], rorig, rproj[i3])
-                                                   : rinv(0.0, dphi[i2], rproj[i3], rorig);
-
-          const double pitchorig = (rorig < settings_.rcrit()) ? settings_.stripPitch(true) : settings_.stripPitch(false);
-          // disk projection split by sensor type: pitch from the module type, not from r < rcrit
-          const double pitchproj = splitPS ? settings_.stripPitch(psproj)
-                                           : ((rproj[i3] < settings_.rcrit()) ? settings_.stripPitch(true) : settings_.stripPitch(false));
-
-          for (int id0 = 0; id0 < nd0; id0++) {
-            const double d0 = (nd0 == 1) ? 0.0 : -d0max + 2.0 * d0max * id0 / (nd0 - 1);
-            const double rinvtrue = rinv0 - 2.0 * d0 / (rorig * rproj[i3]);
-            if (isExtendedSeed && std::abs(rinvtrue) > rinvcutte)
-              continue;  // this (dphi, d0) needs pt < ptmin -> not valid 
-            anypass = true;
-
-            const double rinvbendorig = rinvtrue + 2.0 * d0 / (rorig * rorig);
-            const double rinvbendproj = rinvtrue + 2.0 * d0 / (rproj[i3] * rproj[i3]);
-            const double abendorig = bendstrip(rorig, rinvbendorig, pitchorig, settings_.sensorSpacing2S());
-            const double abendproj = bendstrip(rproj[i3], rinvbendproj, pitchproj, settings_.sensorSpacing2S());
-
-            bendorigmin = std::min(bendorigmin, abendorig);
-            bendorigmax = std::max(bendorigmax, abendorig);
-            bendprojmin = std::min(bendprojmin, abendproj);
-            bendprojmax = std::max(bendprojmax, abendproj);
-            absrinvmin = std::min(absrinvmin, std::abs(rinvtrue));
-            rinvmax = std::max(rinvmax, rinvtrue);
-            rinvmin = std::min(rinvmin, rinvtrue);
+          for (int ibend = 0; ibend < (1 << nbendbitsprojps); ibend++) {
+            double mid = settings_.benddecode(ibend, layerdisk2, psproj);
+            double cut = settings_.bendcutte(ibend, layerdisk2, psproj);
+            bend_cuts_proj.push_back({{mid, cut}});
           }
         }
-      }
-
-      bool passptcut;
-      double bendfac;
-      if (isExtendedSeed) {
-        passptcut = anypass;  // pt cut already applied per (corner, d0) point
-        bendfac = (absrinvmin < rinvcutte / 3) ? 1.05 : 1.0;
-      } else if (settings_.useCalcBendCuts) {
-        double lowrinvcutte = rinvcutte / 3;
-        passptcut = rinvmin < rinvcutte and rinvmax > -rinvcutte;
-        bendfac = (rinvmin < lowrinvcutte and rinvmax > -lowrinvcutte)
-                      ? 1.05
-                      : 1.0;  //Somewhat arbirary value, bend cuts are 5% larger in bins with low rinv (high pt)
-      } else {
-        passptcut = absrinvmin < rinvcutte;
-        bendfac = 1.0;
-      }
-      
-      if (fillOrig) {
-        for (int ibend = 0; ibend < (1 << nbendbitsorig); ibend++) {
-          double bendminfac = (isPSorig and (ibend == 2 or ibend == 3)) ? bendfac : 1.0;
-          double bendmaxfac = (isPSorig and (ibend == 6 or ibend == 5)) ? bendfac : 1.0;
-
-          double mid = bend_cuts_orig.at(ibend)[0];
-          double cut = bend_cuts_orig.at(ibend)[1];
-
-          bool passorig = mid + cut * bendmaxfac > bendorigmin && mid - cut * bendminfac < bendorigmax;
-
-          table_.push_back(passorig && passptcut);
-        }
-      } else {
-        // bend slot: always 4 bits when split by sensor type, otherwise the natural width
-        const unsigned int nbendslots = splitPS ? N_BENDBITS_2S : nbendbitsprojps;
-        for (int ibend = 0; ibend < (1 << nbendslots); ibend++) {
-          if (ibend >= (1 << nbendbitsprojps)) {  // unused PS slots
-            table_.push_back(false);
-            continue;
+  
+        double bendorigmin = 20.0;
+        double bendorigmax = -20.0;
+        double bendprojmin = 20.0;
+        double bendprojmax = -20.0;
+        double rinvmin = 1.0;
+        double rinvmax = -1.0;
+        double absrinvmin = 1.0;
+  
+        double rinvcutte = isExtendedSeed ? settings_.rinvmaxDisplaced() : settings_.rinvcutte();
+        double d0max = settings_.d0maxDisplaced(); 
+  
+        // for displaced seeds: scan d0 so that the pt and bend cuts are valid for |d0| <= d0max.
+        // same calculation as in TrackletProcessorDisplaced::compute_phi: phi(r) ~ -r*rinv/2 + d0/r
+        //   -> dphi-implied curvature (d0=0 circle) : rinv0 = rinv + 2*d0/(r1*r2)
+        //   -> local crossing angle at radius r     : equivalent curvature rinv + 2*d0/r^2
+        const int nd0 = isExtendedSeed ? 21 : 1; // scanning on 21 values, TBD: can I just take min and max within the range?
+        bool anypass = false;  // at least one (corner, d0) point satisfies the pt cut
+  
+        for (int i2 = 0; i2 < 2; i2++) {
+          for (int i3 = 0; i3 < 2; i3++) {
+            double rorig = 0.0;
+            if (iSeed == Seed::D1D2 || iSeed == Seed::D3D4 || (iSeed == Seed::D1D2L2 && !isThirdStub)) {
+              rorig = rproj[i3] * settings_.zmean(layerdisk1 - N_LAYER) / settings_.zmean(layerdisk2 - N_LAYER);
+            } else if (iSeed == Seed::D1D2L2 && isThirdStub) {
+              rorig = (i3 == 0) ? settings_.rmindiskvm() : settings_.rmaxdiskvm();
+            } else {
+              rorig = settings_.rmean(layerdisk1);
+            }
+            if (settings_.useCalcBendCuts && !isThirdStub && rorig >= rproj[i3])
+              continue;
+            if (rorig == rproj[i3])
+              continue;
+  
+            // curvature of the d0 = 0 circle through the two points 
+            const double rinv0 = (rorig < rproj[i3]) ? rinv(0.0, -dphi[i2], rorig, rproj[i3])
+                                                     : rinv(0.0, dphi[i2], rproj[i3], rorig);
+  
+            const double pitchorig = (rorig < settings_.rcrit()) ? settings_.stripPitch(true) : settings_.stripPitch(false);
+            // disk projection split by sensor type: pitch from the module type, not from r < rcrit
+            const double pitchproj = splitPS ? settings_.stripPitch(psproj)
+                                             : ((rproj[i3] < settings_.rcrit()) ? settings_.stripPitch(true) : settings_.stripPitch(false));
+  
+            for (int id0 = 0; id0 < nd0; id0++) {
+              const double d0 = (nd0 == 1) ? 0.0 : -d0max + 2.0 * d0max * id0 / (nd0 - 1);
+              const double rinvtrue = rinv0 - 2.0 * d0 / (rorig * rproj[i3]);
+              if (isExtendedSeed && std::abs(rinvtrue) > rinvcutte)
+                continue;  // this (dphi, d0) needs pt < ptmin -> not valid 
+              anypass = true;
+  
+              const double rinvbendorig = rinvtrue + 2.0 * d0 / (rorig * rorig);
+              const double rinvbendproj = rinvtrue + 2.0 * d0 / (rproj[i3] * rproj[i3]);
+              const double abendorig = bendstrip(rorig, rinvbendorig, pitchorig, settings_.sensorSpacing2S());
+              const double abendproj = bendstrip(rproj[i3], rinvbendproj, pitchproj, settings_.sensorSpacing2S());
+  
+              bendorigmin = std::min(bendorigmin, abendorig);
+              bendorigmax = std::max(bendorigmax, abendorig);
+              bendprojmin = std::min(bendprojmin, abendproj);
+              bendprojmax = std::max(bendprojmax, abendproj);
+              absrinvmin = std::min(absrinvmin, std::abs(rinvtrue));
+              rinvmax = std::max(rinvmax, rinvtrue);
+              rinvmin = std::min(rinvmin, rinvtrue);
+            }
           }
-          double bendminfac = (psproj and (ibend == 2 or ibend == 3)) ? bendfac : 1.0;
-          double bendmaxfac = (psproj and (ibend == 6 or ibend == 5)) ? bendfac : 1.0;
-
-          // no module of this type in this r bin: getBendCut returns cut < 0, so passproj is false
-          double mid = bend_cuts_proj.at(ibend)[0];
-          double cut = bend_cuts_proj.at(ibend)[1];
-
-          bool passproj = mid + cut * bendmaxfac > bendprojmin && mid - cut * bendminfac < bendprojmax;
-
-          table_.push_back(passproj && passptcut);
         }
-      }
-      }  // end loop on PS / 2S (ips)
+  
+        bool passptcut;
+        double bendfac;
+        if (isExtendedSeed) {
+          passptcut = anypass;  // pt cut already applied per (corner, d0) point
+          bendfac = (absrinvmin < rinvcutte / 3) ? 1.05 : 1.0;
+        } else if (settings_.useCalcBendCuts) {
+          double lowrinvcutte = rinvcutte / 3;
+          passptcut = rinvmin < rinvcutte and rinvmax > -rinvcutte;
+          bendfac = (rinvmin < lowrinvcutte and rinvmax > -lowrinvcutte)
+                        ? 1.05
+                        : 1.0;  //Somewhat arbirary value, bend cuts are 5% larger in bins with low rinv (high pt)
+        } else {
+          passptcut = absrinvmin < rinvcutte;
+          bendfac = 1.0;
+        }
+        
+        if (fillOrig) {
+          for (int ibend = 0; ibend < (1 << nbendbitsorig); ibend++) {
+            double bendminfac = (isPSorig and (ibend == 2 or ibend == 3)) ? bendfac : 1.0;
+            double bendmaxfac = (isPSorig and (ibend == 6 or ibend == 5)) ? bendfac : 1.0;
+  
+            double mid = bend_cuts_orig.at(ibend)[0];
+            double cut = bend_cuts_orig.at(ibend)[1];
+  
+            bool passorig = mid + cut * bendmaxfac > bendorigmin && mid - cut * bendminfac < bendorigmax;
+  
+            table_.push_back(passorig && passptcut);
+          }
+        } else {
+          // bend slot: always 4 bits when split by sensor type, otherwise the natural width
+          const unsigned int nbendslots = splitPS ? N_BENDBITS_2S : nbendbitsprojps;
+          for (int ibend = 0; ibend < (1 << nbendslots); ibend++) {
+            if (ibend >= (1 << nbendbitsprojps)) {  // unused PS slots
+              table_.push_back(false);
+              continue;
+            }
+            double bendminfac = (psproj and (ibend == 2 or ibend == 3)) ? bendfac : 1.0;
+            double bendmaxfac = (psproj and (ibend == 6 or ibend == 5)) ? bendfac : 1.0;
+  
+            // no module of this type in this r bin: getBendCut returns cut < 0, so passproj is false
+            double mid = bend_cuts_proj.at(ibend)[0];
+            double cut = bend_cuts_proj.at(ibend)[1];
+  
+            bool passproj = mid + cut * bendmaxfac > bendprojmin && mid - cut * bendminfac < bendprojmax;
+  
+            table_.push_back(passproj && passptcut);
+          }
+        }
+      } // end loop on PS / 2S 
     }
   }
 
@@ -638,7 +637,7 @@ void TrackletLUT::initTPregionlut(unsigned int iSeed,
             if (nirbits > 0)  // disk projections, prompt and displaced
               idphi1 = (idphi << nirbits) + ir;
             int ptinnerindexnew = (idphi1 << nbendbitsinner) + innerbend;
-//             match = match || (inrange );
+            // match is the AND of the phi window cut and the pt consistency check
             match = match || (inrange && tplutinner.lookup(ptinnerindexnew));
           }
           if (match) {
@@ -1416,7 +1415,7 @@ int TrackletLUT::getVMRLookup(unsigned int layerdisk, double z, double r, double
     int rbin2 = NBINS * (rmax - settings_.rmindiskvm()) / (settings_.rmaxdiskvm() - settings_.rmindiskvm());
 
     if (iseed == Seed::L2L3D1) {
-      constexpr double rminspec = 40.0;
+      double rminspec = settings_.rmindiskl2overlapvm();
       rbin1 = NBINS * (rmin - rminspec) / (settings_.rmaxdisk() - rminspec);
       rbin2 = NBINS * (rmax - rminspec) / (settings_.rmaxdisk() - rminspec);
     }
@@ -1562,12 +1561,7 @@ int TrackletLUT::getVMRLookupTriplet(unsigned int layerdisk_inner, double z_oute
                                      double z_middle, double r_middle, double dz_middle, double dr_middle,  
                                      int iseed) const {
 
-// int TrackletLUT::getVMRLookupTriplet(unsigned int layerdisk, double z, double r, double dz, double dr, int iseed) const {
-//   double z0cut = settings_.z0cut(); // 15
-  double z0cut = settings_.disp_z0cut(); // 27
-
-  bool print_csv_lut = false; 
-//   if (layerdisk_inner == LayerDisk::L2 ) print_csv_lut = true;
+  double z0cut = settings_.disp_z0cut(); // 27 cm
 
   double outer_radius_minus  = r_outer  - 0.5 * dr_outer;
   double outer_radius_plus   = r_outer  + 0.5 * dr_outer;
@@ -1600,10 +1594,6 @@ int TrackletLUT::getVMRLookupTriplet(unsigned int layerdisk_inner, double z_oute
     double z15 = Calc_proj_z_from_pair(rmean, outer_radius_minus, outer_z_plus,  middle_radius_plus,  middle_z_plus);
     double z16 = Calc_proj_z_from_pair(rmean, outer_radius_plus,  outer_z_plus,  middle_radius_plus,  middle_z_plus);
 
-
-//     double zmin = std::min({z1, z2, z3, z4, z5, z6, z7, z8, z9, z10, z11, z12, z13, z14, z15, z16});
-//     double zmax = std::max({z1, z2, z3, z4, z5, z6, z7, z8, z9, z10, z11, z12, z13, z14, z15, z16});
-
     double zmin = minIgnoreSentinel({z1, z2, z3, z4, z5, z6, z7, z8, z9, z10, z11, z12, z13, z14, z15, z16});
     double zmax = maxIgnoreSentinel({z1, z2, z3, z4, z5, z6, z7, z8, z9, z10, z11, z12, z13, z14, z15, z16});
 
@@ -1611,22 +1601,10 @@ int TrackletLUT::getVMRLookupTriplet(unsigned int layerdisk_inner, double z_oute
     int zbin1 = NBINS * (zmin + settings_.zlength()) / (2 * settings_.zlength());   //zlength = 120
     int zbin2 = NBINS * (zmax + settings_.zlength()) / (2 * settings_.zlength());
 
-    if (print_csv_lut){
-      std::cout << r_middle << "," << z_middle << "," 
-                << r_outer << "," << z_outer << "," 
-                << zmin << "," << zmax 
-		<< "," << zbin1 << "," << zbin2 ;
-		
-    }
-
-    if (zbin1 >= NBINS){
-      if (print_csv_lut) std::cout << "," << 999 << "," << 999 << "," << -999 << std::endl ;
+    if (zbin1 >= NBINS)
       return -1;
-    }  
-    if (zbin2 < 0){
-      if (print_csv_lut) std::cout << "," << -999 << "," << -999 << "," << -999 << std::endl ;
+    if (zbin2 < 0)
       return -1;
-    }  
 
     if (zbin2 >= NBINS)
       zbin2 = NBINS - 1;
@@ -1638,9 +1616,6 @@ int TrackletLUT::getVMRLookupTriplet(unsigned int layerdisk_inner, double z_oute
     // A wider window cannot be represented: return -1, which the TPD treats as "no constraint".
     if (zbin2 / 8 - zbin1 / 8 > 1)
       return -1;
-
-    if (print_csv_lut)
-      std::cout << "," << zbin1 << "," << zbin2  ;
 
     // This is a 10 bit word:
     // xxx|yyy|z|rrr
@@ -1666,16 +1641,11 @@ int TrackletLUT::getVMRLookupTriplet(unsigned int layerdisk_inner, double z_oute
     assert(deltaz < 8);
     value += (deltaz << 7);
 
-    if (print_csv_lut)
-      std::cout << "," << deltaz << std::endl ;
-
     return value;
 
   } else {
-//     std::cout << "writing LUT for seed 10" << std::endl;  
     if (std::abs(z_middle) < 2.0 * z0cut)
       return -1;
-//     std::cout << "writing LUT for seed 10" << std::endl;  
 
     double zmean = settings_.zmean(layerdisk_inner - N_LAYER);
     if (z_middle < 0.0)
@@ -1723,9 +1693,9 @@ int TrackletLUT::getVMRLookupTriplet(unsigned int layerdisk_inner, double z_oute
     int rbin2 = NBINS * (rmax - settings_.rmindiskvm()) / (settings_.rmaxdiskvm() - settings_.rmindiskvm());
 
     if (iseed == Seed::L2L3D1) {
-      constexpr double rminspec = 40.0;
-      rbin1 = NBINS * (rmin - rminspec) / (settings_.rmaxdisk() - rminspec);
-      rbin2 = NBINS * (rmax - rminspec) / (settings_.rmaxdisk() - rminspec);
+      double rminspec = settings_.rmindiskl2overlapvm();
+      rbin1 = NBINS * (rmin - settings_.rmindiskl2overlapvm()) / (settings_.rmaxdisk() - rminspec);
+      rbin2 = NBINS * (rmax - settings_.rmindiskl2overlapvm()) / (settings_.rmaxdisk() - rminspec);
     }
 
     if (rbin2 >= NBINS)
@@ -1798,8 +1768,8 @@ double TrackletLUT::Calc_proj_r_from_pair(double zmean, double tmp_outer_r, doub
 }    
 
 // Pair phi + bend window
-// NB: currently works for the barrel seeds (L3L4L2, L5L6L4)
-// Inputs: the middle-outer pair, described by phi_outer-phi_middle (idphi_out) AND the middle and outer bends.
+// NB: currently works only for the barrel seeds (L3L4L2, L5L6L4)
+// Inputs are the middle-outer pair, described by phi_outer-phi_middle (idphi_out) AND the middle and outer bends.
 // For each d0, each of the three measurements gives an rinv interval:
 //   - dphi_out within the bin edges +-1.5 fine bins (as in initTPlut)
 //   - middle bend within its bend window, outer bend within its bend window (windows as in initTPlut, scaled by bendfac)
