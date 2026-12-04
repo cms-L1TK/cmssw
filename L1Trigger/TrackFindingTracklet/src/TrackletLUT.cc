@@ -12,8 +12,12 @@ using namespace trklet;
 TrackletLUT::TrackletLUT(const Settings& settings)
     : settings_(settings), setup_(settings.setup()), nbits_(0), positive_(true) {}
 
-std::vector<const trackerDTC::SensorModule*> TrackletLUT::getSensorModules(
-    unsigned int layerdisk, bool isPS, bool isExtendedSeed, std::array<double, 2> tan_range, unsigned int nzbins, unsigned int zbin) {
+std::vector<const trackerDTC::SensorModule*> TrackletLUT::getSensorModules(unsigned int layerdisk,
+                                                                           bool isPS,
+                                                                           bool isExtendedSeed,
+                                                                           std::array<double, 2> tan_range,
+                                                                           unsigned int nzbins,
+                                                                           unsigned int zbin) {
   //Returns a vector of SensorModules using T. Schuh's Setup and SensorModule classes.
   //Can be used 3 ways:
   //Default: No specified tan_range or nzbins, returns all SensorModules in specified layerdisk (unique in |z|)
@@ -30,7 +34,7 @@ std::vector<const trackerDTC::SensorModule*> TrackletLUT::getSensorModules(
   std::vector<const trackerDTC::SensorModule*> sensorModules;
 
   double z0 = settings_.z0cut();
-  if (isExtendedSeed) // not using settings_.isExtended as we want to have different z0 cuts for prompt and displaced seeds
+  if (isExtendedSeed)  // not using settings_.isExtended as we want to have different z0 cuts for prompt and displaced seeds
     z0 = settings_.disp_z0cut();
 
   for (auto& sm : setup_->sensorModules()) {
@@ -291,8 +295,8 @@ void TrackletLUT::initmatchcut(unsigned int layerdisk, MatchType type, unsigned 
 // changed outer to proj
 void TrackletLUT::initTPlut(bool fillOrig,
                             unsigned int iSeed,
-                            unsigned int layerdisk1, // orig 
-                            unsigned int layerdisk2, // proj
+                            unsigned int layerdisk1,  // orig
+                            unsigned int layerdisk2,  // proj
                             unsigned int nbitsfinephidiff,
                             unsigned int iTP,
                             bool isThirdStub) {
@@ -301,10 +305,9 @@ void TrackletLUT::initTPlut(bool fillOrig,
   double dfinephi = settings_.dphisectorHG() / nfinephibins;
 
   int projrbits = 3;
-  if (iSeed == Seed::L1L2   || iSeed == Seed::L2L3 || iSeed == Seed::L3L4 || iSeed == Seed::L5L6 || \
-      iSeed == Seed::L3L4L2 || iSeed == Seed::L5L6L4 || \
-      (iSeed == Seed::L2L3D1 && !isThirdStub ) || \
-      (iSeed == Seed::D1D2L2 && isThirdStub )) {
+  if (iSeed == Seed::L1L2 || iSeed == Seed::L2L3 || iSeed == Seed::L3L4 || iSeed == Seed::L5L6 ||
+      iSeed == Seed::L3L4L2 || iSeed == Seed::L5L6L4 || (iSeed == Seed::L2L3D1 && !isThirdStub) ||
+      (iSeed == Seed::D1D2L2 && isThirdStub)) {
     projrbits = 0;
   }
 
@@ -329,23 +332,24 @@ void TrackletLUT::initTPlut(bool fillOrig,
     isPSorig = true;
     isPSproj = true;
   }
-  if (isThirdStub){
+  if (isThirdStub) {
     if (iSeed == Seed::L3L4L2) {
       isPSorig = true;
       isPSproj = true;
-    } else if (iSeed == Seed::L5L6L4) { // already covered above
+    } else if (iSeed == Seed::L5L6L4) {  // already covered above
       isPSorig = false;
       isPSproj = false;
-    } else if (iSeed == Seed::L2L3D1) { 
+    } else if (iSeed == Seed::L2L3D1) {
       isPSorig = true;
       isPSproj = false;
-    } else { // to double check for L2L3D1 and D1D2L2
+    } else {  // to double check for L2L3D1 and D1D2L2
       isPSorig = true;
       isPSproj = true;
-    }  
+    }
   }
-  
-  bool isExtendedSeed = (iSeed == Seed::L3L4L2 || iSeed == Seed::L5L6L4 || iSeed == Seed::L2L3D1 || iSeed == Seed::D1D2L2) ? 1 : 0;
+
+  bool isExtendedSeed =
+      (iSeed == Seed::L3L4L2 || iSeed == Seed::L5L6L4 || iSeed == Seed::L2L3D1 || iSeed == Seed::D1D2L2) ? 1 : 0;
 
   unsigned int nbendbitsorig = isPSorig ? N_BENDBITS_PS : N_BENDBITS_2S;
 
@@ -369,19 +373,19 @@ void TrackletLUT::initTPlut(bool fillOrig,
     double deltaphi = 1.5;
     dphi[0] = (iphidiff - deltaphi) * dfinephi;
     dphi[1] = (iphidiff + deltaphi) * dfinephi;
-    
+
     for (int irprojbin = 0; irprojbin < projrbins; irprojbin++) {
       // if disks in the seed, consider a radial range (min r value depends on seed)
       if (isThirdStub && iSeed == Seed::L2L3D1) {
         // L2L3D1 third stub (D1): follow the VM binning of getVMRLookup for L2L3D1:
-        // 8 r-bins over [rminspec, rmaxdisk] 
-        double rminspec = settings_.rmindiskl2overlapvm();  // keep in sync with rminspec in getVMRLookup / getVMRLookupTriplet
+        // 8 r-bins over [rminspec, rmaxdisk]
+        double rminspec =
+            settings_.rmindiskl2overlapvm();  // keep in sync with rminspec in getVMRLookup / getVMRLookupTriplet
         rproj[0] = rminspec + irprojbin * (settings_.rmaxdisk() - rminspec) / projrbins;
         rproj[1] = rminspec + (irprojbin + 1) * (settings_.rmaxdisk() - rminspec) / projrbins;
-      } else if (iSeed == Seed::D1D2 || iSeed == Seed::D3D4 || iSeed == Seed::L1D1 || iSeed == Seed::L2D1 || \
-                 (!isThirdStub && iSeed == Seed::D1D2L2) ) {
-        rproj[0] =
-            settings_.rmindiskvm() + irprojbin * (settings_.rmaxdiskvm() - settings_.rmindiskvm()) / projrbins;
+      } else if (iSeed == Seed::D1D2 || iSeed == Seed::D3D4 || iSeed == Seed::L1D1 || iSeed == Seed::L2D1 ||
+                 (!isThirdStub && iSeed == Seed::D1D2L2)) {
+        rproj[0] = settings_.rmindiskvm() + irprojbin * (settings_.rmaxdiskvm() - settings_.rmindiskvm()) / projrbins;
         rproj[1] =
             settings_.rmindiskvm() + (irprojbin + 1) * (settings_.rmaxdiskvm() - settings_.rmindiskvm()) / projrbins;
       } else {
@@ -402,13 +406,14 @@ void TrackletLUT::initTPlut(bool fillOrig,
         //Determine bend cuts using geometry
         std::vector<std::array<double, 2>> bend_cuts_orig;
         std::vector<std::array<double, 2>> bend_cuts_proj;
-  
+
         if (settings_.useCalcBendCuts) {
           std::vector<const trackerDTC::SensorModule*> smorig;
           std::vector<const trackerDTC::SensorModule*> smproj;
 
-          if (iSeed == Seed::L1L2 || iSeed == Seed::L2L3 || iSeed == Seed::L3L4 || iSeed == Seed::L5L6 || \
-              iSeed == Seed::L3L4L2 || iSeed == Seed::L5L6L4 || (iSeed == Seed::L2L3D1 && !isThirdStub) || (iSeed == Seed::D1D2L2 && isThirdStub)) {
+          if (iSeed == Seed::L1L2 || iSeed == Seed::L2L3 || iSeed == Seed::L3L4 || iSeed == Seed::L5L6 ||
+              iSeed == Seed::L3L4L2 || iSeed == Seed::L5L6L4 || (iSeed == Seed::L2L3D1 && !isThirdStub) ||
+              (iSeed == Seed::D1D2L2 && isThirdStub)) {
             double proj_tan_max = tan_theta(settings_.rmean(layerdisk2), settings_.zlength(), z0, true);
             std::array<double, 2> tan_range = {{0, proj_tan_max}};
 
@@ -421,7 +426,7 @@ void TrackletLUT::initTPlut(bool fillOrig,
             // L2L3D1 third stub (L2 -> D1), D1D2L2 outer stub (D1 -> D2)
             double proj_tan_min = tan_theta(rproj[1], settings_.zmindisk(layerdisk2 - N_LAYER), z0, false);
             double proj_tan_max = tan_theta(rproj[0], settings_.zmaxdisk(layerdisk2 - N_LAYER), z0, true);
-  
+
             if (isExtendedSeed && fillOrig) {
               // orig table: the projected disk holds PS and 2S modules, use both to define the tan(theta) range
               smproj = getSensorModules(layerdisk2, true, isExtendedSeed, {{proj_tan_min, proj_tan_max}});
@@ -430,7 +435,7 @@ void TrackletLUT::initTPlut(bool fillOrig,
             } else {
               smproj = getSensorModules(layerdisk2, psproj, isExtendedSeed, {{proj_tan_min, proj_tan_max}});
             }
-  
+
             std::array<double, 2> tan_range = getTanRange(smproj);
             smorig = getSensorModules(layerdisk1, isPSorig, isExtendedSeed, tan_range);
           }
@@ -450,7 +455,7 @@ void TrackletLUT::initTPlut(bool fillOrig,
             bend_cuts_proj.push_back({{mid, cut}});
           }
         }
-  
+
         double bendorigmin = 20.0;
         double bendorigmax = -20.0;
         double bendprojmin = 20.0;
@@ -458,17 +463,18 @@ void TrackletLUT::initTPlut(bool fillOrig,
         double rinvmin = 1.0;
         double rinvmax = -1.0;
         double absrinvmin = 1.0;
-  
+
         double rinvcutte = isExtendedSeed ? settings_.rinvmaxDisplaced() : settings_.rinvcutte();
-        double d0max = settings_.d0maxDisplaced(); 
-  
+        double d0max = settings_.d0maxDisplaced();
+
         // for displaced seeds: scan d0 so that the pt and bend cuts are valid for |d0| <= d0max.
         // same calculation as in TrackletProcessorDisplaced::compute_phi: phi(r) ~ -r*rinv/2 + d0/r
         //   -> dphi-implied curvature (d0=0 circle) : rinv0 = rinv + 2*d0/(r1*r2)
         //   -> local crossing angle at radius r     : equivalent curvature rinv + 2*d0/r^2
-        const int nd0 = isExtendedSeed ? 21 : 1; // scanning on 21 values, TBD: can I just take min and max within the range?
-        bool anypass = false;  // at least one (corner, d0) point satisfies the pt cut
-  
+        const int nd0 =
+            isExtendedSeed ? 21 : 1;  // scanning on 21 values, TBD: can I just take min and max within the range?
+        bool anypass = false;         // at least one (corner, d0) point satisfies the pt cut
+
         for (int i2 = 0; i2 < 2; i2++) {
           for (int i3 = 0; i3 < 2; i3++) {
             double rorig = 0.0;
@@ -483,28 +489,30 @@ void TrackletLUT::initTPlut(bool fillOrig,
               continue;
             if (rorig == rproj[i3])
               continue;
-  
-            // curvature of the d0 = 0 circle through the two points 
-            const double rinv0 = (rorig < rproj[i3]) ? rinv(0.0, -dphi[i2], rorig, rproj[i3])
-                                                     : rinv(0.0, dphi[i2], rproj[i3], rorig);
-  
-            const double pitchorig = (rorig < settings_.rcrit()) ? settings_.stripPitch(true) : settings_.stripPitch(false);
+
+            // curvature of the d0 = 0 circle through the two points
+            const double rinv0 =
+                (rorig < rproj[i3]) ? rinv(0.0, -dphi[i2], rorig, rproj[i3]) : rinv(0.0, dphi[i2], rproj[i3], rorig);
+
+            const double pitchorig =
+                (rorig < settings_.rcrit()) ? settings_.stripPitch(true) : settings_.stripPitch(false);
             // disk projection split by sensor type: pitch from the module type, not from r < rcrit
-            const double pitchproj = splitPS ? settings_.stripPitch(psproj)
-                                             : ((rproj[i3] < settings_.rcrit()) ? settings_.stripPitch(true) : settings_.stripPitch(false));
-  
+            const double pitchproj =
+                splitPS ? settings_.stripPitch(psproj)
+                        : ((rproj[i3] < settings_.rcrit()) ? settings_.stripPitch(true) : settings_.stripPitch(false));
+
             for (int id0 = 0; id0 < nd0; id0++) {
               const double d0 = (nd0 == 1) ? 0.0 : -d0max + 2.0 * d0max * id0 / (nd0 - 1);
               const double rinvtrue = rinv0 - 2.0 * d0 / (rorig * rproj[i3]);
               if (isExtendedSeed && std::abs(rinvtrue) > rinvcutte)
-                continue;  // this (dphi, d0) needs pt < ptmin -> not valid 
+                continue;  // this (dphi, d0) needs pt < ptmin -> not valid
               anypass = true;
-  
+
               const double rinvbendorig = rinvtrue + 2.0 * d0 / (rorig * rorig);
               const double rinvbendproj = rinvtrue + 2.0 * d0 / (rproj[i3] * rproj[i3]);
               const double abendorig = bendstrip(rorig, rinvbendorig, pitchorig, settings_.sensorSpacing2S());
               const double abendproj = bendstrip(rproj[i3], rinvbendproj, pitchproj, settings_.sensorSpacing2S());
-  
+
               bendorigmin = std::min(bendorigmin, abendorig);
               bendorigmax = std::max(bendorigmax, abendorig);
               bendprojmin = std::min(bendprojmin, abendproj);
@@ -515,7 +523,7 @@ void TrackletLUT::initTPlut(bool fillOrig,
             }
           }
         }
-  
+
         bool passptcut;
         double bendfac;
         if (isExtendedSeed) {
@@ -531,17 +539,17 @@ void TrackletLUT::initTPlut(bool fillOrig,
           passptcut = absrinvmin < rinvcutte;
           bendfac = 1.0;
         }
-        
+
         if (fillOrig) {
           for (int ibend = 0; ibend < (1 << nbendbitsorig); ibend++) {
             double bendminfac = (isPSorig and (ibend == 2 or ibend == 3)) ? bendfac : 1.0;
             double bendmaxfac = (isPSorig and (ibend == 6 or ibend == 5)) ? bendfac : 1.0;
-  
+
             double mid = bend_cuts_orig.at(ibend)[0];
             double cut = bend_cuts_orig.at(ibend)[1];
-  
+
             bool passorig = mid + cut * bendmaxfac > bendorigmin && mid - cut * bendminfac < bendorigmax;
-  
+
             table_.push_back(passorig && passptcut);
           }
         } else {
@@ -554,17 +562,17 @@ void TrackletLUT::initTPlut(bool fillOrig,
             }
             double bendminfac = (psproj and (ibend == 2 or ibend == 3)) ? bendfac : 1.0;
             double bendmaxfac = (psproj and (ibend == 6 or ibend == 5)) ? bendfac : 1.0;
-  
+
             // no module of this type in this r bin: getBendCut returns cut < 0, so passproj is false
             double mid = bend_cuts_proj.at(ibend)[0];
             double cut = bend_cuts_proj.at(ibend)[1];
-  
+
             bool passproj = mid + cut * bendmaxfac > bendprojmin && mid - cut * bendminfac < bendprojmax;
-  
+
             table_.push_back(passproj && passptcut);
           }
         }
-      } // end loop on PS / 2S 
+      }  // end loop on PS / 2S
     }
   }
 
@@ -600,14 +608,15 @@ void TrackletLUT::initTPregionlut(unsigned int iSeed,
     nbendbitsinner = 4;
   }
 
-  bool isExtendedSeed = (iSeed == Seed::L3L4L2 || iSeed == Seed::L5L6L4 || iSeed == Seed::L2L3D1 || iSeed == Seed::D1D2L2) ? 1 : 0;
+  bool isExtendedSeed =
+      (iSeed == Seed::L3L4L2 || iSeed == Seed::L5L6L4 || iSeed == Seed::L2L3D1 || iSeed == Seed::D1D2L2) ? 1 : 0;
 
   // loop on all phi regions of that seed (as from vm router) and check, for each of them,
   // if there's at least one outer stub which combined with the inner one has dphi and dbend values
-  // that are compatible 
-  // consider also the neighbouring regions, this motivates the times 3 factor for the displaced seeds 
+  // that are compatible
+  // consider also the neighbouring regions, this motivates the times 3 factor for the displaced seeds
   unsigned int max_n_regions = isExtendedSeed ? 3 * settings_.nvmte(1, iSeed) : settings_.nvmte(1, iSeed);
-  
+
   for (int innerfinephi = 0; innerfinephi < (1 << nbitsfinephi); innerfinephi++) {
     for (int innerbend = 0; innerbend < (1 << nbendbitsinner); innerbend++) {
       // loop on all possible inner stub radius (could be just one value for barrel)
@@ -622,7 +631,8 @@ void TrackletLUT::initTPregionlut(unsigned int iSeed,
             // case for the left neighbouring region, only for displaced tracking
             if (ireg >= 2 * settings_.nvmte(1, iSeed))
               outerfinephi = iAllStub * (1 << (nbitsfinephi - settings_.nbitsallstubs(layerdisk2))) +
-                             ((int)ireg - 3 * (int)settings_.nvmte(1, iSeed)) * (1 << settings_.nfinephi(1, iSeed)) + ifinephiouter;
+                             ((int)ireg - 3 * (int)settings_.nvmte(1, iSeed)) * (1 << settings_.nfinephi(1, iSeed)) +
+                             ifinephiouter;
 
             // here the actual cut, defined by dphi < XX and dphi > -XX
             // XX value defined by nbitsfinephidiff  that in tracklet processor is
@@ -632,8 +642,8 @@ void TrackletLUT::initTPregionlut(unsigned int iSeed,
             if (idphi < 0)
               idphi = idphi + (1 << nbitsfinephidiff);
             int idphi1 = idphi;
-//             if (iSeed >= 4 && iSeed < 8) // to be checked for displaced seeds. now replaced by the two lines below
-//               idphi1 = (idphi << 3) + ir;
+            //             if (iSeed >= 4 && iSeed < 8) // to be checked for displaced seeds. now replaced by the two lines below
+            //               idphi1 = (idphi << 3) + ir;
             if (nirbits > 0)  // disk projections, prompt and displaced
               idphi1 = (idphi << nirbits) + ir;
             int ptinnerindexnew = (idphi1 << nbendbitsinner) + innerbend;
@@ -656,9 +666,9 @@ void TrackletLUT::initTPregionlut(unsigned int iSeed,
 
   name_ = "TP_" + TrackletConfigBuilder::LayerName(layerdisk1) + TrackletConfigBuilder::LayerName(layerdisk2) + cTP +
           "_usereg.tab";
-  if (isExtendedSeed)        
-    name_ = "TP_" + TrackletConfigBuilder::LayerName(layerdisk1) + TrackletConfigBuilder::LayerName(layerdisk2) + cTP + "_ext" +
-            "_usereg.tab";
+  if (isExtendedSeed)
+    name_ = "TP_" + TrackletConfigBuilder::LayerName(layerdisk1) + TrackletConfigBuilder::LayerName(layerdisk2) + cTP +
+            "_ext" + "_usereg.tab";
 
   writeTable();
 }
@@ -729,7 +739,8 @@ void TrackletLUT::initteptlut(bool fillInner,
     //Determine bend cuts using geometry
     std::vector<std::array<double, 2>> bend_cuts_inner;
     std::vector<std::array<double, 2>> bend_cuts_outer;
-    bool isExtendedSeed = (iSeed == Seed::L3L4L2 || iSeed == Seed::L5L6L4 || iSeed == Seed::L2L3D1 || iSeed == Seed::D1D2L2) ? 1 : 0;
+    bool isExtendedSeed =
+        (iSeed == Seed::L3L4L2 || iSeed == Seed::L5L6L4 || iSeed == Seed::L2L3D1 || iSeed == Seed::D1D2L2) ? 1 : 0;
 
     if (settings_.useCalcBendCuts) {
       std::vector<const trackerDTC::SensorModule*> sminner;
@@ -1197,7 +1208,7 @@ void TrackletLUT::initVMRTable(unsigned int layerdisk, VMRTableType type, int re
           table_.push_back(getVMRLookup(layerdisk + 1, z, r, dz, dr, -1, extended));
         }
         if (layerdisk == LayerDisk::L2) {
-//           table_.push_back(getVMRLookup(layerdisk + 1, z, r, dz, dr, Seed::L2L3));
+          //           table_.push_back(getVMRLookup(layerdisk + 1, z, r, dz, dr, Seed::L2L3));
           table_.push_back(getVMRLookup(layerdisk + 1, z, r, dz, dr, extended ? -1 : Seed::L2L3, extended));
         }
       }
@@ -1299,8 +1310,8 @@ void TrackletLUT::initVMRTable(unsigned int layerdisk, VMRTableType type, int re
   writeTable();
 }
 
-int TrackletLUT::getVMRLookup(unsigned int layerdisk, double z, double r, double dz, double dr, int iseed, bool extended) const {
-
+int TrackletLUT::getVMRLookup(
+    unsigned int layerdisk, double z, double r, double dz, double dr, int iseed, bool extended) const {
   const bool displaced = (iseed >= Seed::L3L4L2 || extended);
   double z0cut = displaced ? settings_.disp_z0cut() : settings_.z0cut();
 
@@ -1370,7 +1381,7 @@ int TrackletLUT::getVMRLookup(unsigned int layerdisk, double z, double r, double
   } else {
     if (!displaced && std::abs(z) < 2.0 * z0cut)
       return -1;
-    if (displaced && std::abs(z) <= z0cut + 0.5 * dz)   // all 8 denominators are positive
+    if (displaced && std::abs(z) <= z0cut + 0.5 * dz)  // all 8 denominators are positive
       return -1;
 
     double zmean = settings_.zmean(layerdisk - N_LAYER);
@@ -1461,8 +1472,8 @@ int TrackletLUT::getVMRLookup(unsigned int layerdisk, double z, double r, double
   }
 }
 
-
-void TrackletLUT::initVMRTableTripletCoarse(unsigned int layerdisk_middle, unsigned int layerdisk_outer, VMRTableType type, int region, bool combined) {
+void TrackletLUT::initVMRTableTripletCoarse(
+    unsigned int layerdisk_middle, unsigned int layerdisk_outer, VMRTableType type, int region, bool combined) {
   unsigned int zbits_middle = settings_.vmrlutzbits(layerdisk_middle);
   unsigned int rbits_middle = settings_.vmrlutrbits(layerdisk_middle);
   unsigned int rbins_middle = (1 << rbits_middle);
@@ -1493,16 +1504,16 @@ void TrackletLUT::initVMRTableTripletCoarse(unsigned int layerdisk_middle, unsig
   }
 
   bool outerIsDisk = layerdisk_outer >= N_LAYER;
-  double zmin_o = 0, zmax_o = 0, rmin_o = 0, rmax_o = 0;   // the binned coordinate's full range
-  double other_lo = 0, other_hi = 0;                        // the orthogonal, unbinned coordinate
+  double zmin_o = 0, zmax_o = 0, rmin_o = 0, rmax_o = 0;  // the binned coordinate's full range
+  double other_lo = 0, other_hi = 0;                      // the orthogonal, unbinned coordinate
   if (!outerIsDisk) {
     zmin_o = -settings_.zlength();
     zmax_o = settings_.zlength();
     other_lo = settings_.rmean(layerdisk_outer) - settings_.drmax();
     other_hi = settings_.rmean(layerdisk_outer) + settings_.drmax();
   } else {
-//     rmin_o = 0;
-//     rmax_o = settings_.rmaxdisk();
+    //     rmin_o = 0;
+    //     rmax_o = settings_.rmaxdisk();
     // irz_out in the TPD comes from innerTable_ -> getVMRLookup (disk branch), whose
     // NLONGVMBINS^2/2 bins span [rmindiskvm, rmaxdiskvm], not [0, rmaxdisk] (was a bug)
     rmin_o = settings_.rmindiskvm();
@@ -1513,15 +1524,15 @@ void TrackletLUT::initVMRTableTripletCoarse(unsigned int layerdisk_middle, unsig
 
   double dr_m = (rmax_m - rmin_m) / rbins_middle;
   double dz_m = (zmax_m - zmin_m) / zbins_middle;
-  double dz_o_coarse = (zmax_o - zmin_o) / outerbins_coarse;   // only meaningful if !outerIsDisk
-  double dr_o_coarse = (rmax_o - rmin_o) / outerbins_coarse;   // only meaningful if outerIsDisk
+  double dz_o_coarse = (zmax_o - zmin_o) / outerbins_coarse;  // only meaningful if !outerIsDisk
+  double dr_o_coarse = (rmax_o - rmin_o) / outerbins_coarse;  // only meaningful if outerIsDisk
 
   for (unsigned int mzbin = 0; mzbin < zbins_middle; mzbin++) {
     for (unsigned int mrbin = 0; mrbin < rbins_middle; mrbin++) {
       double r_m = rmin_m + (mrbin + 0.5) * dr_m;
       double z_m = zmin_m + (mzbin + 0.5) * dz_m;
 
-      // 2S disk stubs: indexr in the TPD is the ring/module index, not a radius. 
+      // 2S disk stubs: indexr in the TPD is the ring/module index, not a radius.
       // same as in initVMRtable
       constexpr unsigned int NRING = 5;  // number of 2S rings in disks (x2 for the two module halves)
       if (layerdisk_middle >= N_LAYER && mrbin < 2 * NRING) {
@@ -1534,71 +1545,80 @@ void TrackletLUT::initVMRTableTripletCoarse(unsigned int layerdisk_middle, unsig
           z_o = zmin_o + (outbin + 0.5) * dz_o_coarse;
           dz_o = dz_o_coarse;
           r_o = 0.5 * (other_lo + other_hi);
-          dr_o = other_hi - other_lo;   // full r extent of the layer, unbinned
+          dr_o = other_hi - other_lo;  // full r extent of the layer, unbinned
         } else {
           r_o = rmin_o + (outbin + 0.5) * dr_o_coarse;
           dr_o = dr_o_coarse;
           z_o = 0.5 * (other_lo + other_hi);
-          dz_o = other_hi - other_lo;   // full z extent of the disk, unbinned
+          dz_o = other_hi - other_lo;  // full z extent of the disk, unbinned
         }
 
         if (type == VMRTableType::innerfrompair) {
           if (layerdisk_middle == LayerDisk::L3 && layerdisk_outer == LayerDisk::L4)
-            table_.push_back(getVMRLookupTriplet(LayerDisk::L2, z_o, r_o, dz_o, dr_o, z_m, r_m, dz_m, dr_m, Seed::L3L4L2));
+            table_.push_back(
+                getVMRLookupTriplet(LayerDisk::L2, z_o, r_o, dz_o, dr_o, z_m, r_m, dz_m, dr_m, Seed::L3L4L2));
           if (layerdisk_middle == LayerDisk::L5 && layerdisk_outer == LayerDisk::L6)
-            table_.push_back(getVMRLookupTriplet(LayerDisk::L4, z_o, r_o, dz_o, dr_o, z_m, r_m, dz_m, dr_m, Seed::L5L6L4));
+            table_.push_back(
+                getVMRLookupTriplet(LayerDisk::L4, z_o, r_o, dz_o, dr_o, z_m, r_m, dz_m, dr_m, Seed::L5L6L4));
           if (layerdisk_middle == LayerDisk::L2 && layerdisk_outer == LayerDisk::L3)
-            table_.push_back(getVMRLookupTriplet(LayerDisk::D1, z_o, r_o, dz_o, dr_o, z_m, r_m, dz_m, dr_m, Seed::L2L3D1));
+            table_.push_back(
+                getVMRLookupTriplet(LayerDisk::D1, z_o, r_o, dz_o, dr_o, z_m, r_m, dz_m, dr_m, Seed::L2L3D1));
           if (isD1D2L2)
-            table_.push_back(getVMRLookupTriplet(LayerDisk::L2, z_o, r_o, dz_o, dr_o, z_m, r_m, dz_m, dr_m, Seed::D1D2L2));
+            table_.push_back(
+                getVMRLookupTriplet(LayerDisk::L2, z_o, r_o, dz_o, dr_o, z_m, r_m, dz_m, dr_m, Seed::D1D2L2));
         }
       }
     }
   }
 }
 
-int TrackletLUT::getVMRLookupTriplet(unsigned int layerdisk_inner, double z_outer, double r_outer, double dz_outer, double dr_outer, 
-                                     double z_middle, double r_middle, double dz_middle, double dr_middle,  
+int TrackletLUT::getVMRLookupTriplet(unsigned int layerdisk_inner,
+                                     double z_outer,
+                                     double r_outer,
+                                     double dz_outer,
+                                     double dr_outer,
+                                     double z_middle,
+                                     double r_middle,
+                                     double dz_middle,
+                                     double dr_middle,
                                      int iseed) const {
+  double z0cut = settings_.disp_z0cut();  // 27 cm
 
-  double z0cut = settings_.disp_z0cut(); // 27 cm
-
-  double outer_radius_minus  = r_outer  - 0.5 * dr_outer;
-  double outer_radius_plus   = r_outer  + 0.5 * dr_outer;
-  double outer_z_minus  = z_outer - 0.5 * dz_outer;
-  double outer_z_plus   = z_outer + 0.5 * dz_outer;
+  double outer_radius_minus = r_outer - 0.5 * dr_outer;
+  double outer_radius_plus = r_outer + 0.5 * dr_outer;
+  double outer_z_minus = z_outer - 0.5 * dz_outer;
+  double outer_z_plus = z_outer + 0.5 * dz_outer;
 
   double middle_radius_minus = r_middle - 0.5 * dr_middle;
-  double middle_radius_plus  = r_middle + 0.5 * dr_middle;
+  double middle_radius_plus = r_middle + 0.5 * dr_middle;
   double middle_z_minus = z_middle - 0.5 * dz_middle;
-  double middle_z_plus  = z_middle + 0.5 * dz_middle;
+  double middle_z_plus = z_middle + 0.5 * dz_middle;
 
   if (layerdisk_inner < N_LAYER) {
-
     double rmean = settings_.rmean(layerdisk_inner);
-    
-    double z1  = Calc_proj_z_from_pair(rmean, outer_radius_minus, outer_z_minus, middle_radius_minus, middle_z_minus);
-    double z2  = Calc_proj_z_from_pair(rmean, outer_radius_plus,  outer_z_minus, middle_radius_minus, middle_z_minus);
-    double z3  = Calc_proj_z_from_pair(rmean, outer_radius_minus, outer_z_plus,  middle_radius_minus, middle_z_minus);
-    double z4  = Calc_proj_z_from_pair(rmean, outer_radius_plus,  outer_z_plus,  middle_radius_minus, middle_z_minus);
-    double z5  = Calc_proj_z_from_pair(rmean, outer_radius_minus, outer_z_minus, middle_radius_plus,  middle_z_minus);
-    double z6  = Calc_proj_z_from_pair(rmean, outer_radius_plus,  outer_z_minus, middle_radius_plus,  middle_z_minus);
-    double z7  = Calc_proj_z_from_pair(rmean, outer_radius_minus, outer_z_plus,  middle_radius_plus,  middle_z_minus);
-    double z8  = Calc_proj_z_from_pair(rmean, outer_radius_plus,  outer_z_plus,  middle_radius_plus,  middle_z_minus);
-    double z9  = Calc_proj_z_from_pair(rmean, outer_radius_minus, outer_z_minus, middle_radius_minus, middle_z_plus);
-    double z10 = Calc_proj_z_from_pair(rmean, outer_radius_plus,  outer_z_minus, middle_radius_minus, middle_z_plus);
-    double z11 = Calc_proj_z_from_pair(rmean, outer_radius_minus, outer_z_plus,  middle_radius_minus, middle_z_plus);
-    double z12 = Calc_proj_z_from_pair(rmean, outer_radius_plus,  outer_z_plus,  middle_radius_minus, middle_z_plus);
-    double z13 = Calc_proj_z_from_pair(rmean, outer_radius_minus, outer_z_minus, middle_radius_plus,  middle_z_plus);
-    double z14 = Calc_proj_z_from_pair(rmean, outer_radius_plus,  outer_z_minus, middle_radius_plus,  middle_z_plus);
-    double z15 = Calc_proj_z_from_pair(rmean, outer_radius_minus, outer_z_plus,  middle_radius_plus,  middle_z_plus);
-    double z16 = Calc_proj_z_from_pair(rmean, outer_radius_plus,  outer_z_plus,  middle_radius_plus,  middle_z_plus);
+
+    double z1 = Calc_proj_z_from_pair(rmean, outer_radius_minus, outer_z_minus, middle_radius_minus, middle_z_minus);
+    double z2 = Calc_proj_z_from_pair(rmean, outer_radius_plus, outer_z_minus, middle_radius_minus, middle_z_minus);
+    double z3 = Calc_proj_z_from_pair(rmean, outer_radius_minus, outer_z_plus, middle_radius_minus, middle_z_minus);
+    double z4 = Calc_proj_z_from_pair(rmean, outer_radius_plus, outer_z_plus, middle_radius_minus, middle_z_minus);
+    double z5 = Calc_proj_z_from_pair(rmean, outer_radius_minus, outer_z_minus, middle_radius_plus, middle_z_minus);
+    double z6 = Calc_proj_z_from_pair(rmean, outer_radius_plus, outer_z_minus, middle_radius_plus, middle_z_minus);
+    double z7 = Calc_proj_z_from_pair(rmean, outer_radius_minus, outer_z_plus, middle_radius_plus, middle_z_minus);
+    double z8 = Calc_proj_z_from_pair(rmean, outer_radius_plus, outer_z_plus, middle_radius_plus, middle_z_minus);
+    double z9 = Calc_proj_z_from_pair(rmean, outer_radius_minus, outer_z_minus, middle_radius_minus, middle_z_plus);
+    double z10 = Calc_proj_z_from_pair(rmean, outer_radius_plus, outer_z_minus, middle_radius_minus, middle_z_plus);
+    double z11 = Calc_proj_z_from_pair(rmean, outer_radius_minus, outer_z_plus, middle_radius_minus, middle_z_plus);
+    double z12 = Calc_proj_z_from_pair(rmean, outer_radius_plus, outer_z_plus, middle_radius_minus, middle_z_plus);
+    double z13 = Calc_proj_z_from_pair(rmean, outer_radius_minus, outer_z_minus, middle_radius_plus, middle_z_plus);
+    double z14 = Calc_proj_z_from_pair(rmean, outer_radius_plus, outer_z_minus, middle_radius_plus, middle_z_plus);
+    double z15 = Calc_proj_z_from_pair(rmean, outer_radius_minus, outer_z_plus, middle_radius_plus, middle_z_plus);
+    double z16 = Calc_proj_z_from_pair(rmean, outer_radius_plus, outer_z_plus, middle_radius_plus, middle_z_plus);
 
     double zmin = minIgnoreSentinel({z1, z2, z3, z4, z5, z6, z7, z8, z9, z10, z11, z12, z13, z14, z15, z16});
     double zmax = maxIgnoreSentinel({z1, z2, z3, z4, z5, z6, z7, z8, z9, z10, z11, z12, z13, z14, z15, z16});
 
-    int NBINS = settings_.NLONGVMBINS() * settings_.NLONGVMBINS();  // 8 * 8 
-    int zbin1 = NBINS * (zmin + settings_.zlength()) / (2 * settings_.zlength());   //zlength = 120
+    int NBINS = settings_.NLONGVMBINS() * settings_.NLONGVMBINS();                 // 8 * 8
+    int zbin1 = NBINS * (zmin + settings_.zlength()) / (2 * settings_.zlength());  //zlength = 120
     int zbin2 = NBINS * (zmax + settings_.zlength()) / (2 * settings_.zlength());
 
     if (zbin1 >= NBINS)
@@ -1608,9 +1628,9 @@ int TrackletLUT::getVMRLookupTriplet(unsigned int layerdisk_inner, double z_oute
 
     if (zbin2 >= NBINS)
       zbin2 = NBINS - 1;
-    if (zbin1 < 0){
+    if (zbin1 < 0) {
       zbin1 = 0;
-      }
+    }
 
     // the encoding below can only describe a window over at most 2 coarse bins (one "next" flag).
     // A wider window cannot be represented: return -1, which the TPD treats as "no constraint".
@@ -1631,7 +1651,7 @@ int TrackletLUT::getVMRLookupTriplet(unsigned int layerdisk_inner, double z_oute
     value *= 2;
     if (zbin2 / 8 - zbin1 / 8 > 0)
       value += 1;
-    value *= 8;    // left shift by 3 (equivalent of  value << 3 )
+    value *= 8;  // left shift by 3 (equivalent of  value << 3 )
     value += (zbin1 & 7);
     assert(value / 8 < 15);
     int deltaz = zbin2 - zbin1;
@@ -1651,22 +1671,22 @@ int TrackletLUT::getVMRLookupTriplet(unsigned int layerdisk_inner, double z_oute
     if (z_middle < 0.0)
       zmean = -zmean;
 
-    double r1  = Calc_proj_r_from_pair(zmean, outer_radius_minus, outer_z_minus, middle_radius_minus, middle_z_minus);
-    double r2  = Calc_proj_r_from_pair(zmean, outer_radius_plus,  outer_z_minus, middle_radius_minus, middle_z_minus);
-    double r3  = Calc_proj_r_from_pair(zmean, outer_radius_minus, outer_z_plus,  middle_radius_minus, middle_z_minus);
-    double r4  = Calc_proj_r_from_pair(zmean, outer_radius_plus,  outer_z_plus,  middle_radius_minus, middle_z_minus);
-    double r5  = Calc_proj_r_from_pair(zmean, outer_radius_minus, outer_z_minus, middle_radius_plus,  middle_z_minus);
-    double r6  = Calc_proj_r_from_pair(zmean, outer_radius_plus,  outer_z_minus, middle_radius_plus,  middle_z_minus);
-    double r7  = Calc_proj_r_from_pair(zmean, outer_radius_minus, outer_z_plus,  middle_radius_plus,  middle_z_minus);
-    double r8  = Calc_proj_r_from_pair(zmean, outer_radius_plus,  outer_z_plus,  middle_radius_plus,  middle_z_minus);
-    double r9  = Calc_proj_r_from_pair(zmean, outer_radius_minus, outer_z_minus, middle_radius_minus, middle_z_plus);
-    double r10 = Calc_proj_r_from_pair(zmean, outer_radius_plus,  outer_z_minus, middle_radius_minus, middle_z_plus);
-    double r11 = Calc_proj_r_from_pair(zmean, outer_radius_minus, outer_z_plus,  middle_radius_minus, middle_z_plus);
-    double r12 = Calc_proj_r_from_pair(zmean, outer_radius_plus,  outer_z_plus,  middle_radius_minus, middle_z_plus);
-    double r13 = Calc_proj_r_from_pair(zmean, outer_radius_minus, outer_z_minus, middle_radius_plus,  middle_z_plus);
-    double r14 = Calc_proj_r_from_pair(zmean, outer_radius_plus,  outer_z_minus, middle_radius_plus,  middle_z_plus);
-    double r15 = Calc_proj_r_from_pair(zmean, outer_radius_minus, outer_z_plus,  middle_radius_plus,  middle_z_plus);
-    double r16 = Calc_proj_r_from_pair(zmean, outer_radius_plus,  outer_z_plus,  middle_radius_plus,  middle_z_plus);
+    double r1 = Calc_proj_r_from_pair(zmean, outer_radius_minus, outer_z_minus, middle_radius_minus, middle_z_minus);
+    double r2 = Calc_proj_r_from_pair(zmean, outer_radius_plus, outer_z_minus, middle_radius_minus, middle_z_minus);
+    double r3 = Calc_proj_r_from_pair(zmean, outer_radius_minus, outer_z_plus, middle_radius_minus, middle_z_minus);
+    double r4 = Calc_proj_r_from_pair(zmean, outer_radius_plus, outer_z_plus, middle_radius_minus, middle_z_minus);
+    double r5 = Calc_proj_r_from_pair(zmean, outer_radius_minus, outer_z_minus, middle_radius_plus, middle_z_minus);
+    double r6 = Calc_proj_r_from_pair(zmean, outer_radius_plus, outer_z_minus, middle_radius_plus, middle_z_minus);
+    double r7 = Calc_proj_r_from_pair(zmean, outer_radius_minus, outer_z_plus, middle_radius_plus, middle_z_minus);
+    double r8 = Calc_proj_r_from_pair(zmean, outer_radius_plus, outer_z_plus, middle_radius_plus, middle_z_minus);
+    double r9 = Calc_proj_r_from_pair(zmean, outer_radius_minus, outer_z_minus, middle_radius_minus, middle_z_plus);
+    double r10 = Calc_proj_r_from_pair(zmean, outer_radius_plus, outer_z_minus, middle_radius_minus, middle_z_plus);
+    double r11 = Calc_proj_r_from_pair(zmean, outer_radius_minus, outer_z_plus, middle_radius_minus, middle_z_plus);
+    double r12 = Calc_proj_r_from_pair(zmean, outer_radius_plus, outer_z_plus, middle_radius_minus, middle_z_plus);
+    double r13 = Calc_proj_r_from_pair(zmean, outer_radius_minus, outer_z_minus, middle_radius_plus, middle_z_plus);
+    double r14 = Calc_proj_r_from_pair(zmean, outer_radius_plus, outer_z_minus, middle_radius_plus, middle_z_plus);
+    double r15 = Calc_proj_r_from_pair(zmean, outer_radius_minus, outer_z_plus, middle_radius_plus, middle_z_plus);
+    double r16 = Calc_proj_r_from_pair(zmean, outer_radius_plus, outer_z_plus, middle_radius_plus, middle_z_plus);
 
     double rmin = std::min({r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16});
     double rmax = std::max({r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16});
@@ -1743,16 +1763,15 @@ int TrackletLUT::getVMRLookupTriplet(unsigned int layerdisk_inner, double z_oute
   }
 }
 
-
-double TrackletLUT::Calc_proj_z_from_pair(double r_inner, double r_outer, double z_outer, double r_middle, double z_middle ) const{
-
+double TrackletLUT::Calc_proj_z_from_pair(
+    double r_inner, double r_outer, double z_outer, double r_middle, double z_middle) const {
   double slope = (z_middle - z_outer) / (r_middle - r_outer);
   double z0 = z_middle - r_middle * slope;  // traj's z value at r = 0
   // Constrain the extrapolated z0 to the allowed luminous region (TBFIXED)
   if (z0 > 30.) {
-      return -999.;
+    return -999.;
   } else if (z0 < -30.) {
-      return -999.;
+    return -999.;
   }
 
   // Recompute the projected z at r_inner using the (possibly clamped) z0
@@ -1760,12 +1779,13 @@ double TrackletLUT::Calc_proj_z_from_pair(double r_inner, double r_outer, double
   // constrained line rather than the original unconstrained fit.
   double z_inner = z0 + r_inner * slope;
   return z_inner;
-}    
+}
 
-double TrackletLUT::Calc_proj_r_from_pair(double zmean, double tmp_outer_r, double tmp_outer_z, double tmp_middle_r, double tmp_middle_z ) const{
+double TrackletLUT::Calc_proj_r_from_pair(
+    double zmean, double tmp_outer_r, double tmp_outer_z, double tmp_middle_r, double tmp_middle_z) const {
   double tmp_r = (zmean - tmp_outer_z) * (tmp_middle_r - tmp_outer_r) / (tmp_middle_z - tmp_outer_z) + tmp_outer_r;
   return tmp_r;
-}    
+}
 
 // Pair phi + bend window
 // NB: currently works only for the barrel seeds (L3L4L2, L5L6L4)
@@ -1795,20 +1815,20 @@ void TrackletLUT::initPairPhiBendWindow(unsigned int iSeed,
   int nfinephibins =
       settings_.nallstubs(layerdisk_outer) * settings_.nvmte(1, iSeed) * (1 << settings_.nfinephi(1, iSeed));
   double dfinephi = settings_.dphisectorHG() / nfinephibins;
- 
+
   // 0 = middle, 1 = outer, 2 = inner
   const unsigned int layers[3] = {layerdisk_middle, layerdisk_outer, layerdisk_inner};
   double layer_radius[3];
   double pitch[3];
   unsigned int nbendbits[3];
   std::vector<std::array<double, 2>> bend_cuts[3];  // (mid, half-width) per encoded bend
- 
+
   double z0 = settings_.disp_z0cut();
-  // only use the outer layer to find tan_max, as it would be necessary and if we use inner layer we would be looser 
+  // only use the outer layer to find tan_max, as it would be necessary and if we use inner layer we would be looser
   // but remove the seed later
   double tan_max = tan_theta(settings_.rmean(layerdisk_outer), settings_.zlength(), z0, true);
   std::array<double, 2> tan_range = {{0, tan_max}};
- 
+
   for (int i = 0; i < 3; i++) {
     unsigned int layer_id = layers[i];
     bool isPS = layer_id < N_PSLAYER;
@@ -1821,10 +1841,11 @@ void TrackletLUT::initPairPhiBendWindow(unsigned int iSeed,
       bend_cuts[i] = getBendCut(layer_id, sm, isPS, settings_.bendcutTE(iSeed, isOrig));
     } else {
       for (int ibend = 0; ibend < (1 << nbendbits[i]); ibend++)
-        bend_cuts[i].push_back({{settings_.benddecode(ibend, layer_id, isPS), settings_.bendcutte(ibend, layer_id, isPS)}});
+        bend_cuts[i].push_back(
+            {{settings_.benddecode(ibend, layer_id, isPS), settings_.bendcutte(ibend, layer_id, isPS)}});
     }
   }
- 
+
   // phi(r) of a displaced track, same expansion as TrackletProcessorDisplaced::compute_phi
   auto phi_of_r = [](double r, double rinv, double d0) {
     double a = -r * rinv / 2. + d0 / r;
@@ -1837,11 +1858,15 @@ void TrackletLUT::initPairPhiBendWindow(unsigned int iSeed,
     double rinv_eff = -(phi_of_r(r + eps, rinv, d0) - phi_of_r(r - eps, rinv, d0)) / eps;
     return bendstrip(r, rinv_eff, pitch[i], settings_.sensorSpacing2S());
   };
-  auto dphiout = [&](double rinv, double d0) { return phi_of_r(layer_radius[1], rinv, d0) - phi_of_r(layer_radius[0], rinv, d0); };
-  auto dphiin = [&](double rinv, double d0) { return phi_of_r(layer_radius[2], rinv, d0) - phi_of_r(layer_radius[0], rinv, d0); };
- 
+  auto dphiout = [&](double rinv, double d0) {
+    return phi_of_r(layer_radius[1], rinv, d0) - phi_of_r(layer_radius[0], rinv, d0);
+  };
+  auto dphiin = [&](double rinv, double d0) {
+    return phi_of_r(layer_radius[2], rinv, d0) - phi_of_r(layer_radius[0], rinv, d0);
+  };
+
   const double rinvcut = settings_.rinvmaxDisplaced();
- 
+
   // given a deltaPhi value and a d0 value, gives sub-interval of allowed rinv values within [-rinvcut, rinvcut] range
   // works as the function g(rinv) is monotonic
   auto subinterval = [&](auto g, double t0, double t1, double& lo, double& hi) -> bool {
@@ -1868,19 +1893,19 @@ void TrackletLUT::initPairPhiBendWindow(unsigned int iSeed,
     hi = std::max(xa, xb);
     return true;
   };
- 
+
   constexpr int nd0 = 101;
   const double deltaphi = 1.5;
   const int nout = 1 << nbitsfinephiouterdiff;
   const int halfin = 1 << (nbitsfinephiinnerdiff - 1);
   const int nbm = nbendbits[0], nbo = nbendbits[1], nbi = nbendbits[2];
- 
+
   // precompute the rinv intervals of each single measurement, per d0 (lo > hi means empty)
   auto empty = std::array<double, 2>{{1., -1.}};
   std::vector<std::vector<std::array<double, 2>>> int_phi(nout, std::vector<std::array<double, 2>>(nd0, empty));
   std::vector<std::vector<std::array<double, 2>>> int_bm(1 << nbm, std::vector<std::array<double, 2>>(nd0, empty));
   std::vector<std::vector<std::array<double, 2>>> int_bo(1 << nbo, std::vector<std::array<double, 2>>(nd0, empty));
- 
+
   for (int id0 = 0; id0 < nd0; id0++) {
     double d0 = -d0max + 2. * d0max * id0 / (nd0 - 1);
     for (int iphibin = 0; iphibin < nout; iphibin++) {
@@ -1903,17 +1928,17 @@ void TrackletLUT::initPairPhiBendWindow(unsigned int iSeed,
         int_bo[ib][id0] = {{lo, hi}};
     }
   }
- 
+
   table_.clear();
   table_.reserve(nout << (nbm + nbo));
- 
+
   for (int iphibin = 0; iphibin < nout; iphibin++) {
     for (int bm = 0; bm < (1 << nbm); bm++) {
       for (int bo = 0; bo < (1 << nbo); bo++) {
         double dpimin = 20., dpimax = -20.;
         double bimin = 1e9, bimax = -1e9;
         bool found = false;
- 
+
         for (int id0 = 0; id0 < nd0; id0++) {
           double d0 = -d0max + 2. * d0max * id0 / (nd0 - 1);
           double lo = std::max({int_phi[iphibin][id0][0], int_bm[bm][id0][0], int_bo[bo][id0][0]});
@@ -1931,24 +1956,24 @@ void TrackletLUT::initPairPhiBendWindow(unsigned int iSeed,
             bimax = std::max(bimax, bi);
           }
         }
- 
+
         if (!found) {
           table_.push_back(-1);
           continue;
         }
- 
+
         int ilo = static_cast<int>(std::floor(dpimin / dfinephi - deltaphi)) - margin;
         int ihi = static_cast<int>(std::ceil(dpimax / dfinephi + deltaphi)) + margin;
         ilo = std::max(ilo, -halfin);
         ihi = std::min(ihi, halfin - 1);
- 
+
         int mask = 0;
         for (int ib = 0; ib < (1 << nbi); ib++) {
           double mid = bend_cuts[2][ib][0], cut = bend_cuts[2][ib][1] * bendfac;
           if (mid + cut >= bimin && mid - cut <= bimax)
             mask |= (1 << ib);
         }
- 
+
         if (ilo > ihi || mask == 0)
           table_.push_back(-1);
         else
@@ -1957,14 +1982,15 @@ void TrackletLUT::initPairPhiBendWindow(unsigned int iSeed,
       }
     }
   }
- 
+
   positive_ = false;
   nbits_ = 2 * nbitsfinephiinnerdiff + nbi;
   char cTP = 'A' + iTP;
- 
-  name_ = "TP_" + TrackletConfigBuilder::LayerName(layerdisk_inner) + TrackletConfigBuilder::LayerName(layerdisk_middle) +
-          TrackletConfigBuilder::LayerName(layerdisk_outer) + cTP + "_pairphibendwindow.tab";
- 
+
+  name_ = "TP_" + TrackletConfigBuilder::LayerName(layerdisk_inner) +
+          TrackletConfigBuilder::LayerName(layerdisk_middle) + TrackletConfigBuilder::LayerName(layerdisk_outer) + cTP +
+          "_pairphibendwindow.tab";
+
   writeTable();
 }
 
@@ -2141,4 +2167,3 @@ double TrackletLUT::maxIgnoreSentinel(std::initializer_list<double> values, doub
   }
   return found ? result : sentinel;
 }
-

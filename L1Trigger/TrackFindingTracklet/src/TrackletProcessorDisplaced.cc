@@ -51,13 +51,13 @@ TrackletProcessorDisplaced::TrackletProcessorDisplaced(string name, Settings con
   // set layer/disk types based on input seed name
   initLayerDisksandISeedDisp(layerdisk1_, layerdisk2_, layerdisk3_, iSeed_);
 
-  // rmin and rmax correspond to the radius of the two layers/disks of the seed 
+  // rmin and rmax correspond to the radius of the two layers/disks of the seed
   // based on that, find the maximum deltaPhi (assuming max d0 of XX) expected for stubs in the seed.
   // For layers the r range is a single value (rmean); for disks it is a range.
-  const double rinv = settings_.rinvmaxDisplaced(); // assuming charge = 1
-  double rmid_min = -1.0, rmid_max = -1.0;  // middle (layerdisk1_)
-  double rout_min = -1.0, rout_max = -1.0;  // outer  (layerdisk2_)
-  double rin_min = -1.0,  rin_max = -1.0;   // inner  (layerdisk3_)
+  const double rinv = settings_.rinvmaxDisplaced();  // assuming charge = 1
+  double rmid_min = -1.0, rmid_max = -1.0;           // middle (layerdisk1_)
+  double rout_min = -1.0, rout_max = -1.0;           // outer  (layerdisk2_)
+  double rin_min = -1.0, rin_max = -1.0;             // inner  (layerdisk3_)
 
   if (iSeed_ == Seed::L3L4L2 || iSeed_ == Seed::L5L6L4) {
     rmid_min = rmid_max = settings_.rmean(layerdisk1_);
@@ -67,8 +67,8 @@ TrackletProcessorDisplaced::TrackletProcessorDisplaced(string name, Settings con
     rmid_min = rmid_max = settings_.rmean(layerdisk1_);  // L2
     rout_min = rout_max = settings_.rmean(layerdisk2_);  // L3
     // D1: same r range as the VM binning used for L2L3D1 in TrackletLUT::getVMRLookup
-//     constexpr double rminspec = settings_.rmindiskl2overlapvm();  // keep in sync with rminspec in TrackletLUT
-    rin_min = settings_.rmindiskl2overlapvm(); // keep in sync with rminspec in TrackletLUT
+    //     constexpr double rminspec = settings_.rmindiskl2overlapvm();  // keep in sync with rminspec in TrackletLUT
+    rin_min = settings_.rmindiskl2overlapvm();  // keep in sync with rminspec in TrackletLUT
     rin_max = settings_.rmaxdisk();
   } else if (iSeed_ == Seed::D1D2L2) {
     // D1: use the full disk r range (incl. 2S) for the phi window, so the window is safe also for 2S stubs
@@ -101,11 +101,22 @@ TrackletProcessorDisplaced::TrackletProcessorDisplaced(string name, Settings con
       layerdisk1_, TrackletLUT::VMRTableType::inner, region, false, true);  //projection to next layer/disk
   innerThirdTable_.initVMRTable(
       layerdisk1_, TrackletLUT::VMRTableType::innerthird, region, false, true);  //projection to third layer/disk
-  innerFromPairTable_.initVMRTableTripletCoarse(
-      layerdisk1_, layerdisk2_, TrackletLUT::VMRTableType::innerfrompair, region, false);  //projection to outer layer/disk from inner pair
+  innerFromPairTable_.initVMRTableTripletCoarse(layerdisk1_,
+                                                layerdisk2_,
+                                                TrackletLUT::VMRTableType::innerfrompair,
+                                                region,
+                                                false);  //projection to outer layer/disk from inner pair
   if (iSeed_ == Seed::L3L4L2 || iSeed_ == Seed::L5L6L4)
-    pairphiwindow_.initPairPhiBendWindow(iSeed_, layerdisk1_, layerdisk2_, layerdisk3_,
-                                         nbitsfinephiouterdiff_, nbitsfinephiinnerdiff_, region, settings_.d0maxDisplaced(), 1, 1.);
+    pairphiwindow_.initPairPhiBendWindow(iSeed_,
+                                         layerdisk1_,
+                                         layerdisk2_,
+                                         layerdisk3_,
+                                         nbitsfinephiouterdiff_,
+                                         nbitsfinephiinnerdiff_,
+                                         region,
+                                         settings_.d0maxDisplaced(),
+                                         1,
+                                         1.);
   nbitszfinebintable_ = settings_.vmrlutzbits(layerdisk1_);
   nbitsrfinebintable_ = settings_.vmrlutrbits(layerdisk1_);
 
@@ -188,13 +199,25 @@ void TrackletProcessorDisplaced::addInput(MemoryBase* memory, string input) {
     unsigned int iTP = iAllStub_;
 
     pttablemiddle_region_out_.initTPlut(true, iSeed_, layerdisk1_, layerdisk2_, nbitsfinephiouterdiff_, iTP, false);
-    useOuterRegiontable_.initTPregionlut(
-      iSeed_, layerdisk1_, layerdisk2_, iAllStub_, nbitsfinephiouterdiff_, nbitsfinephi_, pttablemiddle_region_out_, iTP);
-      // iTP is only used in the name of the LUT table, if written out
-      // iAllStub is used to define the outerfinephi
+    useOuterRegiontable_.initTPregionlut(iSeed_,
+                                         layerdisk1_,
+                                         layerdisk2_,
+                                         iAllStub_,
+                                         nbitsfinephiouterdiff_,
+                                         nbitsfinephi_,
+                                         pttablemiddle_region_out_,
+                                         iTP);
+    // iTP is only used in the name of the LUT table, if written out
+    // iAllStub is used to define the outerfinephi
     pttablemiddle_region_in_.initTPlut(true, iSeed_, layerdisk1_, layerdisk3_, nbitsfinephiinnerdiff_, iTP, true);
-    useInnerRegiontable_.initTPregionlut(
-      iSeed_, layerdisk1_, layerdisk3_, iAllStub_, nbitsfinephiinnerdiff_, nbitsfinephi_, pttablemiddle_region_in_, iTP);
+    useInnerRegiontable_.initTPregionlut(iSeed_,
+                                         layerdisk1_,
+                                         layerdisk3_,
+                                         iAllStub_,
+                                         nbitsfinephiinnerdiff_,
+                                         nbitsfinephi_,
+                                         pttablemiddle_region_in_,
+                                         iTP);
     return;
   }
   if (input == "secondallstubin") {
@@ -231,7 +254,6 @@ void TrackletProcessorDisplaced::addInput(MemoryBase* memory, string input) {
 }
 
 void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, double phimax) {
-
   phimin_ = phimin;
   phimax_ = phimax;
   iSector_ = iSector;
@@ -241,10 +263,10 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
   int donecount = 0;
 
   // set the triplet engine units and buffer
-  TripletEngineUnit trpunit(&settings_, 
-                            layerdisk1_, 
-                            layerdisk2_, 
-                            layerdisk3_, 
+  TripletEngineUnit trpunit(&settings_,
+                            layerdisk1_,
+                            layerdisk2_,
+                            layerdisk3_,
                             iSeed_,
                             iAllStub_,
                             nbitsfinephi_,
@@ -253,9 +275,9 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
                             &pttablemiddle_,
                             &pttableouter_,
                             &pttablemiddlein_,
-                            &pttableinner_,                            
-                            &pairphiwindow_,                            
-                            innervmstubs_, 
+                            &pttableinner_,
+                            &pairphiwindow_,
+                            innervmstubs_,
                             outervmstubs_,
                             innervmrow_);
   trpunits_.resize(settings_.trpunits(iSeed_), trpunit);
@@ -328,7 +350,7 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
       if (accept) {
         countsel++;
       }
-      
+
       if (trackletpars_->nTracklets() >= settings_.ntrackletmax()) {
         edm::LogVerbatim("Tracklet") << "Will break on number of tracklets in " << getName();
         assert(0);
@@ -346,14 +368,14 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
     //
 
     bool notemptytrpbuffer = !trpdatabuffer.empty();
-    int count_trpunits = 0;    
+    int count_trpunits = 0;
     for (auto& trpunit : trpunits_) {
       if (trpunit.idle() && notemptytrpbuffer) {  // only fill one idle unit every step
         trpunit.init(std::get<0>(trpbuffer_).read());
         notemptytrpbuffer = false;  //prevent initializing another triplet engine unit
       }
       trpunit.step();
-      count_trpunits++;            
+      count_trpunits++;
     }
 
     //
@@ -370,7 +392,6 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
     unsigned int midmemend = std::get<4>(trpbuffer_);
 
     if ((!trpbuffernearfull) && midmem < midmemend && istub < middleallstubs_[midmem]->nStubs()) {
-
       const Stub* stub = middleallstubs_[midmem]->getStub(istub);
 
       if (settings_.debugTracklet()) {
@@ -400,7 +421,7 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
       int lutval2 = innerThirdTable_.lookup((indexz << nbitsrfinebintable_) + indexr);
       if (lutval != -1 && lutval2 != -1)
         lutval += (lutval2 << lutshift);
-      else  // skip this middle stub if any of the two luts is returning -1 
+      else  // skip this middle stub if any of the two luts is returning -1
         lutval = -1;
 
       if (lutval != -1) {
@@ -436,7 +457,7 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
         // and on the LUTs
         FPGAWord phicorr = stub->phicorr();
         // nbitsallstubs is the same for all layers except L1
-        // the other two pars only depend on the seed, not on the layer 
+        // the other two pars only depend on the seed, not on the layer
         int middlefinephi = phicorr.bits(phicorr.nbits() - nbitsfinephi_, nbitsfinephi_);
         FPGAWord middlebend = stub->bend();
 
@@ -448,12 +469,12 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
         unsigned int useregindex = (middlefinephi << nbendbitsmiddle) + middlebend.value();
 
         int usereg_out = -1;
-        if (iSeed_ == Seed::L3L4L2 || iSeed_ == Seed::L5L6L4 || iSeed_ == Seed::L2L3D1) 
+        if (iSeed_ == Seed::L3L4L2 || iSeed_ == Seed::L5L6L4 || iSeed_ == Seed::L2L3D1)
           usereg_out = useOuterRegiontable_.lookup(useregindex);
         int usereg_in = -1;
-        if (iSeed_ == Seed::L3L4L2 || iSeed_ == Seed::L5L6L4) 
+        if (iSeed_ == Seed::L3L4L2 || iSeed_ == Seed::L5L6L4)
           usereg_in = useInnerRegiontable_.lookup(useregindex);
-        else if (iSeed_ == Seed::L2L3D1) { // new 
+        else if (iSeed_ == Seed::L2L3D1) {  // new
           // D1 projection: the inner region table has 3 r bits (8 bins over [40, rmaxdisk], same binning as the VM router).
           // OR over all r bins covered by the projection window. Bit 2 of start_in is the z sign: mask it.
           // this option is looser because it accounts for the OR of all bins
@@ -468,12 +489,11 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
           //   usereg_in = 0;
           //   for (int ir = ir_first; ir <= ir_last; ir++)
           //     usereg_in |= useInnerRegiontable_.lookup((useregindex << 3) + ir);
-          // this option is tighter and similar to what is done in the prompt, it only consider the first r bin 
+          // this option is tighter and similar to what is done in the prompt, it only consider the first r bin
           // could cut away some efficiency (however it should help more with truncation?). to be checked against option above
           constexpr unsigned int nrbits = 3;
           const int ir = ((start_in & ((1 << (nrbits - 1)) - 1)) << 1) + (rzbinfirst_in >> (NFINERZBITS - 1));
           usereg_in = useInnerRegiontable_.lookup((useregindex << nrbits) + ir);
-  
         }
 
         // fill trpdata with projection info of middle stub
@@ -498,28 +518,26 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
         trpdata.rznext_in_pair_.clear();
 
         // here loop on start+first to start + maxdiff
-        // for each out r/z bin, find range of inner r/z bins    
+        // for each out r/z bin, find range of inner r/z bins
         // save this into some vector of trpdata
         int lutval_pair = -1;
         unsigned int nbitsrzbin_out_pairlut = N_RZBITS;
         if (iSeed_ == Seed::D1D2L2)
-          nbitsrzbin_out_pairlut--; // must match initVMRTableTriplet's isD1D2L2 adjustment
+          nbitsrzbin_out_pairlut--;  // must match initVMRTableTriplet's isD1D2L2 adjustment
         unsigned int shift_outercoarse = nbitsrzbin_out_pairlut + NFINERZBITS;
 
         const int nouterslots_pairlut = (1 << shift_outercoarse);
         const int negoffset_out = (iSeed_ == Seed::D1D2L2 && negdisk) ? ((1 << nbitsrzbin_out) << NFINERZBITS) : 0;
-        
+
         for (int irz_out = start_out * (1 << NFINERZBITS) + rzbinfirst_out;
-                 irz_out <= start_out * (1 << NFINERZBITS) + rzbinfirst_out + rzdiffmax_out;
-                 irz_out++) {
+             irz_out <= start_out * (1 << NFINERZBITS) + rzbinfirst_out + rzdiffmax_out;
+             irz_out++) {
           const int irz_out_lut = irz_out - negoffset_out;
           lutval_pair = -1;
           if (irz_out_lut >= 0 && irz_out_lut < nouterslots_pairlut)  // never read into the next middle cell
-            lutval_pair = innerFromPairTable_.lookup(
-                                                    (indexz << (nbitsrfinebintable_ + shift_outercoarse)) +
-                                                    (indexr << shift_outercoarse) +
-                                                    irz_out_lut);
-          if (lutval_pair != -1 ) {
+            lutval_pair = innerFromPairTable_.lookup((indexz << (nbitsrfinebintable_ + shift_outercoarse)) +
+                                                     (indexr << shift_outercoarse) + irz_out_lut);
+          if (lutval_pair != -1) {
             FPGAWord lookupbits_pair(lutval_pair, lutwidth, true, __LINE__, __FILE__);
             int rzbinfirst_in_pair = lookupbits_pair.bits(0, NFINERZBITS);
             int next_in_pair = lookupbits_pair.bits(NFINERZBITS, 1);
@@ -531,16 +549,16 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
             if (rzdiffmax_in_pair >= (1 << NFINERZBITS) - 1)
               rzdiffmax_in_pair = ((next_in_pair + 1) << NFINERZBITS) - 1 - rzbinfirst_in_pair;
 
-            if (iSeed_ == Seed::D1D2L2 && negdisk) 
-              mirrorRZWindowNegZ(settings_.NLONGVMBINS(), start_in_pair, next_in_pair, rzbinfirst_in_pair, rzdiffmax_in_pair);
-  
+            if (iSeed_ == Seed::D1D2L2 && negdisk)
+              mirrorRZWindowNegZ(
+                  settings_.NLONGVMBINS(), start_in_pair, next_in_pair, rzbinfirst_in_pair, rzdiffmax_in_pair);
+
             trpdata.rzstart_in_pair_.push_back(start_in_pair);
-            trpdata.rznext_in_pair_.push_back(next_in_pair);  
+            trpdata.rznext_in_pair_.push_back(next_in_pair);
             trpdata.rzbinfirst_in_pair_.push_back(rzbinfirst_in_pair);
-            trpdata.rzdiffmax_in_pair_.push_back(rzdiffmax_in_pair);  
-            
-          }
-          else{
+            trpdata.rzdiffmax_in_pair_.push_back(rzdiffmax_in_pair);
+
+          } else {
             // no window from the pair LUT: leave the inner side unconstrained
             // (coarse bins [0, NLONGVMBINS-1], fine bins [0, NLONGVMBINS*8-1])
             trpdata.rzstart_in_pair_.push_back(0);
@@ -548,12 +566,11 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
             trpdata.rzdiffmax_in_pair_.push_back((settings_.NLONGVMBINS() << NFINERZBITS) - 1);
             trpdata.rznext_in_pair_.push_back(settings_.NLONGVMBINS() - 1);
           }
-        }       
-
+        }
 
         for (int ibin_out = start_out; ibin_out <= last_out; ibin_out++) {
           for (unsigned int outmem = 0; outmem < outervmstubs_.size(); outmem++) {
-            // for each memory, check if its phi region is compatible 
+            // for each memory, check if its phi region is compatible
             const unsigned int nbitsvm_out = settings_.nbitsvmte(outervmrow_[outmem], iSeed_);
             const unsigned int nvm_out = 1u << nbitsvm_out;
             const int ivm = static_cast<int>(outervmstubs_[outmem]->phibin()) - 1;  // global VM bin in sector
@@ -564,50 +581,53 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
             else if (diff_reg == -1)
               out_phi_region += 2 * nvm_out;
             if (iSeed_ == Seed::L3L4L2 || iSeed_ == Seed::L5L6L4 || iSeed_ == Seed::L2L3D1) {
-              if (std::abs(diff_reg) < 2 && usereg_out != -1 && !(usereg_out & (1 << out_phi_region))){
+              if (std::abs(diff_reg) < 2 && usereg_out != -1 && !(usereg_out & (1 << out_phi_region))) {
                 continue;
-              }  
-            }            
-            
+              }
+            }
+
             // check if the memory is not empty
             unsigned int nstubs_out = outervmstubs_[outmem]->nVMStubsBinned(ibin_out);
             if (nstubs_out > 0)
-              trpdata.projbin_out_.emplace_back(tuple<int, int, int, int>(ibin_out - start_out, outmem, nstubs_out, out_phi_region));
+              trpdata.projbin_out_.emplace_back(
+                  tuple<int, int, int, int>(ibin_out - start_out, outmem, nstubs_out, out_phi_region));
           }
         }
 
-        unsigned int max_nstubs = 0;        
-        unsigned int max_nbins  = 0;        
+        unsigned int max_nstubs = 0;
+        unsigned int max_nbins = 0;
         for (int ibin_in = start_in; ibin_in <= last_in; ibin_in++) {
           for (unsigned int inmem = 0; inmem < innervmstubs_.size(); inmem++) {
-            // for each memory, check if its phi region is compatible 
-            const unsigned int nbitsvm_in = settings_.nbitsvmte(innervmrow_[inmem], iSeed_);   // 3 for 8/9 (row 1), 2 for seed 10 (row 2)
+            // for each memory, check if its phi region is compatible
+            const unsigned int nbitsvm_in =
+                settings_.nbitsvmte(innervmrow_[inmem], iSeed_);  // 3 for 8/9 (row 1), 2 for seed 10 (row 2)
             const unsigned int nvm_in = 1u << nbitsvm_in;
-            const int ivm = static_cast<int>(innervmstubs_[inmem]->phibin()) - 1;             // global VM bin in sector
+            const int ivm = static_cast<int>(innervmstubs_[inmem]->phibin()) - 1;  // global VM bin in sector
             const int diff_reg = (ivm >> nbitsvm_in) - static_cast<int>(iAllStub_);
             unsigned int in_phi_region = ivm & (nvm_in - 1);
-            if (diff_reg == 1) 
-                in_phi_region += nvm_in;
-            else if (diff_reg == -1) 
-                in_phi_region += 2 * nvm_in;
+            if (diff_reg == 1)
+              in_phi_region += nvm_in;
+            else if (diff_reg == -1)
+              in_phi_region += 2 * nvm_in;
             if (iSeed_ == Seed::L3L4L2 || iSeed_ == Seed::L5L6L4 || iSeed_ == Seed::L2L3D1) {
-              if (std::abs(diff_reg) < 2){
+              if (std::abs(diff_reg) < 2) {
                 if (usereg_in != -1 && !(usereg_in & (1 << in_phi_region))) {
                   continue;
-                }  
-              }  
+                }
+              }
             }
             unsigned int nstubs_in = innervmstubs_[inmem]->nVMStubsBinned(ibin_in);
             if (nstubs_in > 0) {
-              trpdata.projbin_in_.emplace_back(tuple<int, int, int, int>(ibin_in - start_in, inmem, nstubs_in, in_phi_region));
+              trpdata.projbin_in_.emplace_back(
+                  tuple<int, int, int, int>(ibin_in - start_in, inmem, nstubs_in, in_phi_region));
               if (nstubs_in > max_nstubs)
                 max_nstubs = nstubs_in;
               if (innervmstubs_[inmem]->nBin() > max_nbins)
-                max_nbins = innervmstubs_[inmem]->nBin(); 
+                max_nbins = innervmstubs_[inmem]->nBin();
             }
           }
         }
-        
+
         size_t total_inn_stubs = innervmstubs_.size() * max_nbins * max_nstubs;
         trpdata.bad_inner_stub_.assign(total_inn_stubs, false);
         trpdata.max_nbins_ = max_nbins;
@@ -661,7 +681,7 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
   if (settings_.writeMonitorData("TPD")) {
     globals_->ofstream("trackletprocessordisplaced.txt")
         << getName() << " " << countall << " " << countsel << std::endl;
-  }  
+  }
 }
 
 // find the correct row of the vmte mems
@@ -690,12 +710,8 @@ unsigned int TrackletProcessorDisplaced::vmteRow(const VMStubsTEMemory* mem, uns
 
 // max abs(dphi) between two stubs with radii in [r1min, r1max] and [r2min, r2max] (a single value for layers).
 // for each (r1, r2) pair the stub at smaller r is passed first to compute_deltaPhi.
-double TrackletProcessorDisplaced::compute_dphimax(const std::vector<float>& d0_vals,
-                                                   const double rinv,
-                                                   double r1min,
-                                                   double r1max,
-                                                   double r2min,
-                                                   double r2max) {
+double TrackletProcessorDisplaced::compute_dphimax(
+    const std::vector<float>& d0_vals, const double rinv, double r1min, double r1max, double r2min, double r2max) {
   constexpr int nrscan = 11;
   const int n1 = (r1max > r1min) ? nrscan : 1;
   const int n2 = (r2max > r2min) ? nrscan : 1;
@@ -720,15 +736,15 @@ double TrackletProcessorDisplaced::compute_dphimax(const std::vector<float>& d0_
   return dphimax;
 }
 
-double TrackletProcessorDisplaced::compute_phi(double r, double rho, double d0){
-    return (-r/2./rho + d0/r + d0*d0/2./r/rho -2*d0*r/4./rho/rho + 1.0/6.0*pow(-r/2/rho + d0/r,3));
+double TrackletProcessorDisplaced::compute_phi(double r, double rho, double d0) {
+  return (-r / 2. / rho + d0 / r + d0 * d0 / 2. / r / rho - 2 * d0 * r / 4. / rho / rho +
+          1.0 / 6.0 * pow(-r / 2 / rho + d0 / r, 3));
 }
 
-double TrackletProcessorDisplaced::compute_deltaPhi(const double rinv, double d0, double r1, double r2){
-  
+double TrackletProcessorDisplaced::compute_deltaPhi(const double rinv, double d0, double r1, double r2) {
   if (r1 <= 0 || r2 <= 0 || r1 >= r2 || std::abs(rinv) < 1e-12)
     return std::numeric_limits<double>::quiet_NaN();
-    
+
   double rho = 1.0 / rinv;
   double phi1 = compute_phi(r1, rho, d0);
   double phi2 = compute_phi(r2, rho, d0);
@@ -736,26 +752,29 @@ double TrackletProcessorDisplaced::compute_deltaPhi(const double rinv, double d0
   return delta_phi;
 }
 
-int TrackletProcessorDisplaced::compute_nfinephibins(int layerdisk, int iSeed_, double dphimax){
-   
-  int nfinephibins =
-      settings_.nallstubs(layerdisk) * settings_.nvmte(1, iSeed_) * (1 << settings_.nfinephi(1, iSeed_));
+int TrackletProcessorDisplaced::compute_nfinephibins(int layerdisk, int iSeed_, double dphimax) {
+  int nfinephibins = settings_.nallstubs(layerdisk) * settings_.nvmte(1, iSeed_) * (1 << settings_.nfinephi(1, iSeed_));
   double dfinephi = settings_.dphisectorHG() / nfinephibins;
   // next line: passing layerdisk2, but nbitsallstubs is the same for all layers except L1, so it does not really matter for displaced seeds
   // it also means that nbitsfinephi_ can be used for outer and inner
   int nbins_out = 2.0 * (dphimax / dfinephi + 1.0);
   // find the number of bits needed to represent nbins
   int bits = log(nbins_out) / log(2.0) + 1;
-  return bits;  
+  return bits;
 }
 
 std::vector<float> TrackletProcessorDisplaced::linspace(float A, float B, int N) {
-    std::vector<float> v(N);
-    if (N == 1) return {A};
-    float step = (B - A) / (N - 1);
-    float val = A;
-    std::generate(v.begin(), v.end(), [&]{ float tmp = val; val += step; return tmp; });
-    return v;
+  std::vector<float> v(N);
+  if (N == 1)
+    return {A};
+  float step = (B - A) / (N - 1);
+  float val = A;
+  std::generate(v.begin(), v.end(), [&] {
+    float tmp = val;
+    val += step;
+    return tmp;
+  });
+  return v;
 }
 
 void TrackletProcessorDisplaced::mirrorRZWindowNegZ(int nlongvmbins, int& start, int next, int& first, int diff) {
