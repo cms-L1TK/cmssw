@@ -52,7 +52,7 @@ namespace trklet {
     // perform tfp
     void tfp(L1TrackCollection&);
 
-    // Temporary function to calculate uncertainty in stub phi coord correctly.
+    // Temporary function to calculate sqrt(12) * uncertainty in stub phi coord correctly.
     // Should be moved to SensorModule::dPhi() after validation
     static double stubDPhi(const trackerDTC::SensorModule* sm, const Setup* setup, double r, double inv2R);
 
@@ -65,6 +65,7 @@ namespace trklet {
       const trackerDTC::SensorModule* sm_;
       TTStubRef ttStubRef_;
       double H_;
+      // m = position m, d = uncertainty * sqrt(3), v = uncertainty squared
       double m0_;
       double m1_;
       double d0_;
@@ -107,7 +108,9 @@ namespace trklet {
       TTBV hitPattern_;
       std::deque<const Stub*> seed_;
       std::deque<const Stub*> proj_;
-      std::array<int, 3> quali_{{0, 0, 0}};
+      // IRT
+      //std::array<int, 3> quali_{{0, 0, 0}};
+      std::array<double, 3> quali_{{0, 0, 0}};
     };
     // ED input token of TTTracks
     edm::EDGetTokenT<L1TrackCollection> edGetTokenTracks_;
@@ -418,7 +421,7 @@ namespace trklet {
     }
   }
 
-  // Temporary function to calculate uncertainty in stub phi coord correctly.
+  // Temporary function to calculate sqrt(12) * uncertainty in stub phi coord correctly.
   // Should be moved to SensorModule::dPhi() after validation
   double ProducerSim::stubDPhi(const trackerDTC::SensorModule* sm, const Setup* setup, double r, double inv2R) {
     // Cfg param to switch between old buggy & new fixed dPhi calculation.
@@ -426,14 +429,15 @@ namespace trklet {
 
     double dPhi = 0;
     if (useCorrectedDPhi) {
-      // module type as in SensorModule::module()
-      const int type = sm->barrel() ? (sm->psModule() ? (sm->tilted() ? 2 : 1) : 0) : (sm->psModule() ? 4 : 3);
       const trackerDTC::Setup* dtc = setup->dtc();
       // dR allows for stub r uncertainty
       // smScattering = tunable param = 0.5, allows for scattering.
       // pitchRow = allows for sensor resolution
-      // smAddPhiUncertainty = tunable const about 0.003 rads (due to missing correction for non-radial endcap 2S strips?).
-      dPhi = ((sm->dR() + dtc->smScattering()) * std::abs(inv2R)) + sm->pitchRow() / r + dtc->smAddPhiUncertainty(type);
+      dPhi = (sm->dR() + dtc->smScattering()) * std::abs(inv2R) + sm->pitchRow() / r;
+      // Allow for uncertainty from neglected non-radial 2S endcap strips.
+      const double sigma = (not sm->barrel() && not sm->psModule()) ? pow(5./r, 2) : 0.;
+      dPhi += sigma;
+      //std::cout<<"dPhi "<<dPhi<<" "<<sm->dR() * std::abs(inv2R) / dPhi <<" "<<dtc->smScattering() * std::abs(inv2R) / dPhi <<" "<<sm->pitchRow() / r / dPhi<< " "<<sigma<<std::endl;
     } else {
       // Recently changed in SensorModule to
       // scattering_ * std::abs(inv2R) + pitchRow_ / r;
@@ -647,6 +651,17 @@ namespace trklet {
         // update chi2s
         chi20_ += std::pow(r0, 2) / v0;
         chi21_ += std::pow(r1, 2) / v1;
+
+        quali_[0] += 1.0;
+        if (std::abs(r0) > 1.5*stub->d0_ || std::abs(r1) > 1.5*stub->d1_) {
+          quali_[0] -= 2.0; // > disfavour this permutation if one stub > 2.5 sigma
+        } else if (std::abs(r0) > 0.9*stub->d0_ || std::abs(r1) > 0.9*stub->d1_) {
+          quali_[0] -= 0.75; // > disfavour this permutation if two stubs > 1.5 sigma
+        }
+
+        if (stub->sm_->psModule()) quali_[1]++;
+
+        /*
         // update quali
         quali_[2]++;
         if (std::abs(r1) < stub->d1_) {
@@ -654,6 +669,7 @@ namespace trklet {
           if (stub->sm_->psModule())
             quali_[0]++;
         }
+        */
       }
     }
   }
