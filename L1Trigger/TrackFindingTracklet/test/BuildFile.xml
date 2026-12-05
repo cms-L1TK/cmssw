@@ -20,3 +20,7 @@
   <use name="L1Trigger/TrackFindingTracklet"/>
   <use name="L1Trigger/TrackerTFP"/>
 </library>
+<test name="L1TKRunTest" command="L1TKRunTest.sh -e 10 -j 1"/>
+<!-- For IB / heavy runs, replace the line above with:
+<test name="L1TKRunTest" command="L1TKRunTest.sh -e 750 -j 1 -i ${CMSSW_BASE}/src/L1Trigger/TrackFindingTracklet/test/unit_test_IB_output"/>
+     and point -i at the directory holding the IB's <ALGO>/results.out files (750+ events). -->
