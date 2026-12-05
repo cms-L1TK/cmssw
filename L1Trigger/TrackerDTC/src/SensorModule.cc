@@ -161,8 +161,7 @@ namespace trackerDTC {
 
   // stub phi uncertainty in rad for given stub radius and track inv2R
   double SensorModule::dPhi(double r, double inv2R) const {
-    //return ((dR_ + scattering_) * std::abs(inv2R)) + clusterWidth_ * pitchRow_ / r + addPhiUncertainty_;
-    return scattering_ * std::abs(inv2R) + pitchRow_ / r;
+    return (dR_ + scattering_) * std::abs(inv2R) + pitchRow_ / r;
   }
 
   // encode bend
