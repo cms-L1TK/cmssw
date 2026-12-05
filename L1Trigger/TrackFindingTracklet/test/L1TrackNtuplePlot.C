@@ -2549,7 +2549,7 @@ void L1TrackNtuplePlot(TString inputRootFile = "L1TrkNtuple",
   float max_z0 = 2.0;
   float max_phi = 0.01;
   float max_eta = 0.03;
-  float max_d0 = 0.1;
+  float max_d0 = 0.2;
 
   if (type.Contains("El")) {
     max_pt_ptRel = 1.0;
@@ -3956,14 +3956,15 @@ void makeResidualIntervalPlot(
   h_68->Write();
   h_90->Draw("P same");
   h_90->Write();
-  h_99->Draw("P same");
+  // Don't superimpose 99% interval, as it has huge stat uncertainties.
+  //h_99->Draw("P same");
   h_99->Write();
 
   TLegend* l = new TLegend(0.65, 0.65, 0.85, 0.85);
   l->SetFillStyle(0);
   l->SetBorderSize(0);
   l->SetTextSize(0.04);
-  l->AddEntry(h_99, "99%", "p");
+  //l->AddEntry(h_99, "99%", "p");
   l->AddEntry(h_90, "90%", "p");
   l->AddEntry(h_68, "68%", "p");
   l->SetTextFont(42);
