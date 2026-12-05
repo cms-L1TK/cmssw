@@ -435,7 +435,7 @@ namespace trklet {
       // pitchRow = allows for sensor resolution
       dPhi = (sm->dR() + dtc->smScattering()) * std::abs(inv2R) + sm->pitchRow() / r;
       // Allow for uncertainty from neglected non-radial 2S endcap strips.
-      const double sigma = (not sm->barrel() && not sm->psModule()) ? pow(5./r, 2) : 0.;
+      const double sigma = (not sm->barrel() && not sm->psModule()) ? pow(5. / r, 2) : 0.;
       dPhi += sigma;
       //std::cout<<"dPhi "<<dPhi<<" "<<sm->dR() * std::abs(inv2R) / dPhi <<" "<<dtc->smScattering() * std::abs(inv2R) / dPhi <<" "<<sm->pitchRow() / r / dPhi<< " "<<sigma<<std::endl;
     } else {
@@ -653,13 +653,14 @@ namespace trklet {
         chi21_ += std::pow(r1, 2) / v1;
 
         quali_[0] += 1.0;
-        if (std::abs(r0) > 1.5*stub->d0_ || std::abs(r1) > 1.5*stub->d1_) {
-          quali_[0] -= 2.0; // > disfavour this permutation if one stub > 2.5 sigma
-        } else if (std::abs(r0) > 0.9*stub->d0_ || std::abs(r1) > 0.9*stub->d1_) {
-          quali_[0] -= 0.75; // > disfavour this permutation if two stubs > 1.5 sigma
+        if (std::abs(r0) > 1.5 * stub->d0_ || std::abs(r1) > 1.5 * stub->d1_) {
+          quali_[0] -= 2.0;  // > disfavour this permutation if one stub > 2.5 sigma
+        } else if (std::abs(r0) > 0.9 * stub->d0_ || std::abs(r1) > 0.9 * stub->d1_) {
+          quali_[0] -= 0.75;  // > disfavour this permutation if two stubs > 1.5 sigma
         }
 
-        if (stub->sm_->psModule()) quali_[1]++;
+        if (stub->sm_->psModule())
+          quali_[1]++;
 
         /*
         // update quali
