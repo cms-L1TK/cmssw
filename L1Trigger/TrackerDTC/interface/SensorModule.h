@@ -198,6 +198,8 @@ namespace trackerDTC {
     double addPhiUncertainty_;
     // radial uncertainty
     double dR_;
+    // alpha correction
+    double alpha_;
   };
 
 }  // namespace trackerDTC
