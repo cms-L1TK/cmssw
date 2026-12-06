@@ -72,8 +72,12 @@ namespace trklet {
     struct Track {
       Track() {}
       Track(const L1Track&, const Setup*);
-      bool operator<(const Track& other) const { return this->chi2Red() < other.chi2Red(); }
+      bool operator<(const Track& other) const { return this->chi2Ian() < other.chi2Ian(); }
       double chi2Red() const { return (chi20_ + chi21_) / proj_.size(); }
+      double chi2Ian() const {
+        static constexpr double chi2PenaltyForMissingHit = 9;
+        return (chi20_ + chi21_) - (seed_.size() + proj_.size()) * chi2PenaltyForMissingHit;
+      }
       // recalc seed parameter, cov & chi2
       void calcSeed();
       // add projs to seed using KF update maths
