@@ -148,7 +148,6 @@ void TripletEngineUnit::step() {
 
   // phi / bend cuts on outer
   FPGAWord ifinephiouter = outervmstub.finephi();
-  assert(ifinephiouter == outervmstub.finephi());  // not sure why it is needed
   // retrieve lut value: first calculate the phi value, as done in TrackletLUT
   const int nfinephi_out = settings_->nfinephi(1, iSeed_);
   const int shiftout =
@@ -161,12 +160,6 @@ void TripletEngineUnit::step() {
   //   if (phi_out_ >= 2 * settings_->nvmte(1, iSeed_))
   //       outerfinephi = iAllStub_ * (1 << (nbitsfinephi_ - settings_->nbitsallstubs(outervmstub.stub()->layerdisk()))) +
   //                      (phi_out_ - 24) * (1 << settings_->nfinephi(1, iSeed_)) + ifinephiouter.value(); // 24 = 3 * settings_.nvmte(1, iSeed)
-
-  //   debugging issue with phi fine bins
-  const FPGAWord& pc = outervmstub.stub()->phicorr();
-  int truefine = pc.bits(pc.nbits() - nbitsfinephi_, nbitsfinephi_);  // same definition as middlefinephi
-  if (truefine != outerfinephi)
-    std::cout << "FINEPHI_MISMATCH seed " << iSeed_ << " " << truefine << " " << outerfinephi << std::endl;
 
   int idphi_out = outerfinephi - trpdata_.middlefinephi_;
   bool inrange_out = true;
