@@ -71,6 +71,7 @@ namespace trklet {
 
   ProducerKF::ProducerKF(const edm::ParameterSet& iConfig) : settings_(iConfig), tmtt_(&settings_, 4, "KF4ParamsComb") {
     iConfig_.enableIntegerEmulation_ = iConfig.getParameter<bool>("EnableIntegerEmulation");
+    iConfig_.d0PriorVariance_ = iConfig.getParameter<double>("D0PriorVariance");
     iConfig_.widthR00_ = iConfig.getParameter<int>("WidthR00");
     iConfig_.widthR11_ = iConfig.getParameter<int>("WidthR11");
     iConfig_.widthX0_ = iConfig.getParameter<int>("WidthX0");
@@ -83,8 +84,6 @@ namespace trklet {
     iConfig_.widthC22_ = iConfig.getParameter<int>("WidthC22");
     iConfig_.widthC23_ = iConfig.getParameter<int>("WidthC23");
     iConfig_.widthC33_ = iConfig.getParameter<int>("WidthC33");
-<<<<<<< HEAD
-=======
     iConfig_.widthC44_ = iConfig.getParameter<int>("WidthC44");
     iConfig_.widthC40_ = iConfig.getParameter<int>("WidthC40");
     iConfig_.widthC41_ = iConfig.getParameter<int>("WidthC41");
@@ -94,7 +93,6 @@ namespace trklet {
     iConfig_.baseShiftx2_ = iConfig.getParameter<int>("BaseShiftx2");
     iConfig_.baseShiftx3_ = iConfig.getParameter<int>("BaseShiftx3");
     iConfig_.baseShiftx4_ = iConfig.getParameter<int>("BaseShiftx4");
->>>>>>> f31f2f52185 (ported 5 parameter kf to new cmssw, needs testing)
     iConfig_.baseShiftr0_ = iConfig.getParameter<int>("BaseShiftr0");
     iConfig_.baseShiftr1_ = iConfig.getParameter<int>("BaseShiftr1");
     iConfig_.baseShiftS00_ = iConfig.getParameter<int>("BaseShiftS00");

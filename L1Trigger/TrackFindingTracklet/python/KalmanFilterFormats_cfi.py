@@ -4,6 +4,8 @@ HybridKalmanFilterFormats_params = cms.PSet (
 
   EnableIntegerEmulation = cms.bool( False ), # enables emulation of integer calculations
 
+  D0PriorVariance = cms.double( 10.0 ), # d0 prior variance for 5 parameter helix fit, set to 0 for 4 parameter helix fit
+
   WidthR00 = cms.int32( 20 ), # number of bits used to represent R00
   WidthR11 = cms.int32( 20 ), # number of bits used to represent R11
   

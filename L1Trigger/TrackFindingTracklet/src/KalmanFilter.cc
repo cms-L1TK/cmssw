@@ -248,9 +248,9 @@ namespace trklet {
       if (inRange(VariableKF::x0, x0) && inRange(VariableKF::x1, x1) && inRange(VariableKF::x2, x2) &&
           inRange(VariableKF::x3, x3)) {
         const double x4 = 0.;
-        const double C44 = digi(VariableKF::C44, 1); // TODO: new config value d0PriorVariance or something, non-zero for 5-param fit, zero for 4-param fit
-        const double C40 = digi(VariableKF::C44, 1); // TODO: why are these zero?
-        const double C41 = digi(VariableKF::C44, 1); // TODO: why are these zero?
+        const double C44 = digi(VariableKF::C44, kalmanFilterFormats_->d0PriorVariance()); // non-zero for 5-param fit, zero for 4-param fit
+        const double C40 = digi(VariableKF::C44, kalmanFilterFormats_->d0PriorVariance());
+        const double C41 = digi(VariableKF::C44, kalmanFilterFormats_->d0PriorVariance());
         // create updated state
         states_.emplace_back(State(state, {x0, x1, x2, x3, x4, C00, C11, C22, C33, C01, C23, C40, C41, C44}));
         state = &states_.back();

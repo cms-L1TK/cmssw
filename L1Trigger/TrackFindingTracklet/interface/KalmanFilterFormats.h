@@ -136,6 +136,7 @@ namespace trklet {
   // Configuration
   struct ConfigKF {
     bool enableIntegerEmulation_;
+    double d0PriorVariance_;
     int widthR00_;
     int widthR11_;
     int widthX0_;
@@ -262,6 +263,7 @@ namespace trklet {
     const DataFormats* dataFormats() const { return dataFormats_; }
     void consume(const DataFormats* dataFormats, const ConfigKF& iConfig);
     void endJob(std::stringstream& ss);
+    double d0PriorVariance() const { return iConfig_.d0PriorVariance_; }
 
   private:
     template <VariableKF it = VariableKF::begin>

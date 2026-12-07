@@ -28,7 +28,7 @@ GEOMETRY = "D121"
 # 'HYBRID_SIM' prompt tracklet reco + (NEWKF) Track Processing simulation (4 param fit)
 # 'HYBRID_SIM_DISPLACED' displaced tracklet reco + (NEWKF) Track Processing simulation (5 param fit)
 # (Or legacy algos 'TMTT' or 'TRACKLET').
-L1TRKALGO = 'HYBRID_NEWKF_DISPLACED'
+L1TRKALGO = 'HYBRID_NEWKF'
 
 # Write output dataset?
 WRITE_DATA = False
@@ -94,6 +94,9 @@ elif GEOMETRY == "D121":
   # ttbar + 0PU
   #inputMC = ['/store/relval/CMSSW_20_0_0_pre1/RelValTTbar_14TeV/GEN-SIM-DIGI-RAW/150X_mcRun4_realistic_v1_STD_RegeneratedGS_D121_noPU-v1/2590000/0a33391d-2eb7-45fe-98fe-ca7b70a785c4.root']  
   
+  # Displaced muons + 0PU
+  #inputMC = ['/store/relval/CMSSW_20_1_0_pre1/RelValDoubleMuFlatPt1To100Dxy100GunProducer/GEN-SIM-DIGI-RAW/150X_mcRun4_realistic_v1_RV302_Run4D121_noPU-v1/2830000/03519a6f-127d-421d-bc88-a4c7ca3c6c2d.root']
+
 else:
 
   print("this is not a valid geometry!!!")
@@ -192,21 +195,21 @@ elif (L1TRKALGO == 'HYBRID_NEWKF' or L1TRKALGO == 'HYBRID_REDUCED'):
 
 # HYBRID_NEWKF_DISPLACED:  displaced tracking
 elif (L1TRKALGO == 'HYBRID_NEWKF_DISPLACED'):
-    process.load( 'L1Trigger.TrackFindingTracklet.ProducerDisplaced_cff' )
+    process.load( 'L1Trigger.TrackFindingTracklet.Producer_cff' )
     process.load( 'L1Trigger.TrackFindingTracklet.Analyzer_cff' )
     NHELIXPAR = 5
     L1TRK_NAME  = process.TrackFindingTrackletAnalyzer_params.OutputLabelTFP.value()
     L1TRK_LABEL = process.TrackFindingTrackletProducer_params.BranchTTTracks.value()
     L1TRUTH_NAME = "TTTrackAssociatorFromPixelDigisExtended"
     process.TTTrackAssociatorFromPixelDigis.TTTracks = cms.VInputTag( cms.InputTag(L1TRK_NAME, L1TRK_LABEL) )
-    process.HybridNewKF = cms.Sequence(process.L1THybridTracks + process.ProducerTM + process.ProducerDR + process.ProducerKF + process.ProducerTQ + process.ProducerTFP)
+    process.HybridNewKF = cms.Sequence(process.L1TExtendedHybridTracks + process.ProducerASP + process.ProducerTM + process.ProducerDR + process.ProducerKF5 + process.ProducerTQ + process.ProducerTFP)
     process.TTTracksEmulation = cms.Path(process.HybridNewKF)
     # Optionally include code producing performance plots & end-of-job summary.
     process.TTTracksEmulationWithTruth = cms.Path(process.HybridNewKF + process.TrackTriggerAssociatorTracks + process.AnalyzerTracklet + process.AnalyzerTM + process.AnalyzerDR + process.AnalyzerKF + process.AnalyzerTFP )
     from L1Trigger.TrackFindingTracklet.Customize_cff import *
     fwConfig( process )
-    # cheats to get good performance
-    process.TrackFindingTrackletSetup.DR.UseTTStubs = True
+    # Needed by L1TrackNtupleMaker
+    process.HitPatternHelperSetup.useNewKF = True
 
 # prompt tracklet track finding followed by Track Processing simulation (4 param fit)
 elif (L1TRKALGO == 'HYBRID_SIM'):
