@@ -25,6 +25,34 @@ The Track Quality BDT algorithm can be trained as described [here](https://gitla
 
 If you need to modify the cfg params of the algorithm, then TrackFindingTracklet/interface/Settings.h configures the pattern reco stage, (although some parameters there are overridden by l1tTTTracksFromTrackletEmulation_cfi.py). The old KF fit is configured by the constructor of TrackFindingTMTT/src/Settings.cc. The DTC and new KF fit are configured via TrackTrigger/python/ProducerSetup_cfi.py.
 
+## UNIT TESTS
+
+test/L1TKRunTest.sh runs the L1 tracking algos **HYBRID**, **HYBRID_NEWKF**, **HYBRID_DISPLACED** and **HYBRID_SIM_DISPLACED** in parallel on fixed RelVal samples (ttbar+PU200 for the prompt algos, displacedSUSY+PU200 for the displaced ones), making the standard plots with makeHists.csh. It then calls test/L1TKComparisonTest.py, which compares six performance metrics per algo (combined efficiency, tracks/event, fake & duplicate rates, z0 resolution) with reference values. The number of events decides the comparison:
+
+  * **10 events** (default, run on every PR): a loose check against a fixed 10-event reference stored in L1TKComparisonTest.py, to catch broken algos. Needs no input.
+  * **750 events** (IB / heavy runs): two comparisons, both of which must pass:
+      * against the results of the previous code (e.g. the IB, or a run before this PR), given with `-i <IB results dir>`. This is required: without `-i`, the algos still run and write their results, but the test fails, since there is nothing to compare against.
+      * against a long-term baseline built into L1TKComparisonTest.py, which needs no input and catches slow drift over many PRs.
+
+The tolerances (BUFFER in L1TKComparisonTest.py) are deliberately lenient, so that the references only need updating a few times per year.
+
+To run it as registered in test/BuildFile.xml (a grid proxy is needed to read the input files):
+
+    scram b runtests_L1TKRunTest
+
+Or directly, with your own settings (build first with scram b; results are written to the current working directory, so run it from outside src/):
+
+    $CMSSW_BASE/src/L1Trigger/TrackFindingTracklet/test/L1TKRunTest.sh -e 10 -j 1                       # light check
+    $CMSSW_BASE/src/L1Trigger/TrackFindingTracklet/test/L1TKRunTest.sh -e 750 -j 1 -i <IB results dir>  # full check
+
+`<IB results dir>` must contain `<ALGO>/results.out` for each algo, from a 750-event run of this test on the previous code.
+
+Results are written to `<working dir>/<ALGO>/results.out`, with that algorithm's full cmsRun and makeHists output in `<working dir>/<ALGO>/unit_test_run.log`. Under scram, `<working dir>` is `$CMSSW_BASE/unit_tests/L1TKRunTest`, and the test's own summary is in `$CMSSW_BASE/logs/$SCRAM_ARCH/testing.log`. The comparison can also be run on its own:
+
+    $CMSSW_BASE/src/L1Trigger/TrackFindingTracklet/test/L1TKComparisonTest.py -p <PR results dir> [-i <IB results dir>]
+
+If a PR intentionally changes tracking performance by more than the tolerances allow (so the test fails), regenerate the reference values in L1TKComparisonTest.py: BASELINE_REFERENCE from a 750-event run (without `-i`; its results.out files are valid even though the test then reports a failure) and LIGHT_REFERENCE from a 10-event run (see the comments in the file).
+
 ## FOR EXPERTS
 
 1) Debugging poor HYBRID_NEWKF* z0 resolution.
