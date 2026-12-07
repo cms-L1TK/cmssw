@@ -177,10 +177,10 @@ namespace trklet {
   template <>
   DataFormatKF makeDataFormat<VariableKF::x4>(const DataFormats* dataFormats, const ConfigKF& iConfig) {
     const DataFormat& input = dataFormats->format(Variable::z0, Process::kf);  // TODO: Switch to Variable::d0 when it exists.
-    const int baseShift = iConfig.baseShiftx4_;
+    const int width = iConfig.widthX4_;
+    const double range = 2. * input.range();
+    const int baseShift = input.width() - width + 1;
     const double base = std::pow(2, baseShift) * input.base();
-    const int width = dataFormats->setup()->widthDSPbb();
-    const double range = base * std::pow(2, width);
     return DataFormatKF(VariableKF::x4, true, iConfig.enableIntegerEmulation_, width, base, range);
   }
 

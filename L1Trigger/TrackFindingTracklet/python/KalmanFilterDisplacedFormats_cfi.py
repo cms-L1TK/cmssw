@@ -8,7 +8,13 @@ HybridKalmanFilterDisplacedFormats_params = cms.PSet (
 
   WidthR00 = cms.int32( 20 ), # number of bits used to represent R00
   WidthR11 = cms.int32( 20 ), # number of bits used to represent R11
-  
+
+  WidthX0 = cms.int32( 20 ), # number of bits used to represent x0
+  WidthX1 = cms.int32( 20 ), # number of bits used to represent x1
+  WidthX2 = cms.int32( 20 ), # number of bits used to represent x2
+  WidthX3 = cms.int32( 20 ), # number of bits used to represent x3
+  WidthX4 = cms.int32( 20 ), # number of bits used to represent x4
+
   WidthC00 = cms.int32( 20 ), # number of bits used to represent C00
   WidthC01 = cms.int32( 20 ), # number of bits used to represent C01
   WidthC11 = cms.int32( 20 ), # number of bits used to represent C11
@@ -25,12 +31,6 @@ HybridKalmanFilterDisplacedFormats_params = cms.PSet (
 # TrackerTFPProducer_params.PrintKFDebug printouts unused MSB for each variable, so that one could consider decreasing the baseshift by that amount
 # numerical instabillity (negative C00, C11, C22, C33) requires smaller baseshifts of related variables (rx, Sxx, Kxx, Rxx, invRxx)
 # if a variable overflows an Exception will be thrown and the corresponding baseshift needs to be increased.
-
-  BaseShiftx0           = cms.int32(   9 ), # precision difference in powers of 2 between x0 and inv2R at KF output
-  BaseShiftx1           = cms.int32(  -2 ), # precision difference in powers of 2 between x1 and phiT at KF output
-  BaseShiftx2           = cms.int32(  -1 ), # precision difference in powers of 2 between x2 and cotTheta at KF output
-  BaseShiftx3           = cms.int32(  -1 ), # precision difference in powers of 2 between x3 and zT at KF output
-  BaseShiftx4           = cms.int32(  -1 ), # precision difference in powers of 2 between x4 and d0 at KF output
 
   BaseShiftr0           = cms.int32(  -4 ), # precision difference in powers of 2 between phi residual and phiT
   BaseShiftr1           = cms.int32(   0 ), # precision difference in powers of 2 between z residual and zT
@@ -70,7 +70,7 @@ HybridKalmanFilterDisplacedFormats_params = cms.PSet (
   BaseShiftC23         = cms.int32(   5 ), # precision difference in powers of 2 between C23 and cotTheta * zT
   BaseShiftC33         = cms.int32(   5 ), # precision difference in powers of 2 between C33 and zT * zT
   BaseShiftC44         = cms.int32(   9 ), # precision difference in powers of 2 between C44 and d0 * d0
-  BaseShiftC40         = cms.int32(  -3 ), # precision difference in powers of 2 between C40 and d0 * inv2R
+  BaseShiftC40         = cms.int32(   2 ), # precision difference in powers of 2 between C40 and d0 * inv2R
   BaseShiftC41         = cms.int32(   4 ), # precision difference in powers of 2 between C41 and d0 * phiT
 
   BaseShiftInvDH       = cms.int32( -20 ),

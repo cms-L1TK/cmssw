@@ -21,6 +21,19 @@ def fwConfig(process):
   process.ProducerKF.EnableIntegerEmulation = True
   process.TrackFindingTrackletSetup.TQ.Enable = False
 
+# configures track finding s/w to behave as track finding f/w
+def fwConfig5(process):
+  fwConfig(process)
+
+  # process.AnalyzerTracklet.InputTag = ( "l1tTTTracksFromExtendedTrackletEmulation", "Level1TTTracks" )
+  # process.ProducerSim.InputTagTracklet = ( "l1tTTTracksFromExtendedTrackletEmulation", "Level1TTTracks" )
+
+  # Doesn't seem to override here...
+  # process.ProducerASP.TTTracks = cms.InputTag("l1tTTTracksFromExtendedTrackletEmulation", "Level1TTTracks")
+  # process.ProducerTM.TTTracks = cms.InputTag("l1tTTTracksFromExtendedTrackletEmulation", "Level1TTTracks")
+  # process.ProducerDR.TTTracks = cms.InputTag("ProducerASP", "AllStubAccepted")  # ProducerDR reads from ProducerASP
+  # process.ProducerKF.TTTracks = cms.InputTag("ProducerTM", "TrackAccepted")    # ProducerKF reads from ProducerTM
+
 # configures track finding s/w to behave as a subchain of processing steps
 def reducedConfig(process):
   #fwConfig(process) disabled for now as new KF not working with reduced config

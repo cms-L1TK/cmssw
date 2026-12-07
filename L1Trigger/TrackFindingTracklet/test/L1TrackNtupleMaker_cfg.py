@@ -61,7 +61,7 @@ process.load('Configuration.StandardSequences.FrontierConditions_GlobalTag_cff')
 # input and output
 ############################################################
 
-process.maxEvents = cms.untracked.PSet(input = cms.untracked.int32(1))
+process.maxEvents = cms.untracked.PSet(input = cms.untracked.int32(1000))
 
 #--- To use MCsamples scripts, defining functions get*data*() for easy MC access,
 #--- follow instructions in https://github.com/cms-L1TK/MCsamples
@@ -89,13 +89,13 @@ if GEOMETRY == "D110":
 elif GEOMETRY == "D121":
 
   # ttbar + 200PU
-  inputMC = ['/store/relval/CMSSW_20_0_0_pre1/RelValTTbar_14TeV/GEN-SIM-DIGI-RAW/PU_150X_mcRun4_realistic_v1_STD_D121_RegeneratedGS_PU-v1/2590000/0033230b-a131-453a-95c0-fe14d5027d1f.root']
+#   inputMC = ['/store/relval/CMSSW_20_0_0_pre1/RelValTTbar_14TeV/GEN-SIM-DIGI-RAW/PU_150X_mcRun4_realistic_v1_STD_D121_RegeneratedGS_PU-v1/2590000/0033230b-a131-453a-95c0-fe14d5027d1f.root']
   
   # ttbar + 0PU
   #inputMC = ['/store/relval/CMSSW_20_0_0_pre1/RelValTTbar_14TeV/GEN-SIM-DIGI-RAW/150X_mcRun4_realistic_v1_STD_RegeneratedGS_D121_noPU-v1/2590000/0a33391d-2eb7-45fe-98fe-ca7b70a785c4.root']  
   
   # Displaced muons + 0PU
-  #inputMC = ['/store/relval/CMSSW_20_1_0_pre1/RelValDoubleMuFlatPt1To100Dxy100GunProducer/GEN-SIM-DIGI-RAW/150X_mcRun4_realistic_v1_RV302_Run4D121_noPU-v1/2830000/03519a6f-127d-421d-bc88-a4c7ca3c6c2d.root']
+  inputMC = ['/store/relval/CMSSW_20_1_0_pre1/RelValDoubleMuFlatPt1To100Dxy100GunProducer/GEN-SIM-DIGI-RAW/150X_mcRun4_realistic_v1_RV302_Run4D121_noPU-v1/2830000/03519a6f-127d-421d-bc88-a4c7ca3c6c2d.root']
 
 else:
 
@@ -193,23 +193,56 @@ elif (L1TRKALGO == 'HYBRID_NEWKF' or L1TRKALGO == 'HYBRID_REDUCED'):
     # Needed by L1TrackNtupleMaker
     process.HitPatternHelperSetup.useNewKF = True
 
-# HYBRID_NEWKF_DISPLACED:  displaced tracking
+# HYBRID_NEWKF_DISPLACED: displaced tracking
 elif (L1TRKALGO == 'HYBRID_NEWKF_DISPLACED'):
-    process.load( 'L1Trigger.TrackFindingTracklet.Producer_cff' )
-    process.load( 'L1Trigger.TrackFindingTracklet.Analyzer_cff' )
+    # # Doesn't use "extended" tracklet reco, but uses displaced KF...
+    # process.load( 'L1Trigger.TrackFindingTracklet.ProducerDisplaced_cff' )
+    # process.load( 'L1Trigger.TrackFindingTracklet.Analyzer_cff' ) # Includes Producer_cfi.py...
+    # NHELIXPAR = 5
+    # L1TRK_NAME  = process.TrackFindingTrackletAnalyzer_params.OutputLabelTFP.value()
+    # L1TRK_LABEL = process.TrackFindingTrackletProducer_params.BranchTTTracks.value()
+    # L1TRUTH_NAME = "TTTrackAssociatorFromPixelDigis"
+    # process.TTTrackAssociatorFromPixelDigis.TTTracks = cms.VInputTag( cms.InputTag(L1TRK_NAME, L1TRK_LABEL) )
+    # process.HybridNewKF = cms.Sequence(process.L1THybridTracks + process.ProducerASP + process.ProducerTM + process.ProducerDR + process.ProducerKF + process.ProducerTQ + process.ProducerTFP)
+    # process.TTTracksEmulation = cms.Path(process.HybridNewKF)
+    # # Optionally include code producing performance plots & end-of-job summary.
+    # process.TTTracksEmulationWithTruth = cms.Path(process.HybridNewKF + process.TrackTriggerAssociatorTracks + process.AnalyzerTracklet + process.AnalyzerTM + process.AnalyzerDR + process.AnalyzerKF + process.AnalyzerTFP )
+    # from L1Trigger.TrackFindingTracklet.Customize_cff import *
+    # swConfig( process ) # TODO: fwConfig
+    # # Needed by L1TrackNtupleMaker
+    # process.HitPatternHelperSetup.useNewKF = True
+
+    # ... No tracks to TM if I use extended.
+    process.load( 'L1Trigger.TrackFindingTracklet.ProducerDisplaced_cff' )
+    process.load( 'L1Trigger.TrackFindingTracklet.AnalyzerDisplaced_cff' )
     NHELIXPAR = 5
     L1TRK_NAME  = process.TrackFindingTrackletAnalyzer_params.OutputLabelTFP.value()
     L1TRK_LABEL = process.TrackFindingTrackletProducer_params.BranchTTTracks.value()
     L1TRUTH_NAME = "TTTrackAssociatorFromPixelDigisExtended"
-    process.TTTrackAssociatorFromPixelDigis.TTTracks = cms.VInputTag( cms.InputTag(L1TRK_NAME, L1TRK_LABEL) )
-    process.HybridNewKF = cms.Sequence(process.L1TExtendedHybridTracks + process.ProducerASP + process.ProducerTM + process.ProducerDR + process.ProducerKF5 + process.ProducerTQ + process.ProducerTFP)
+    process.TTTrackAssociatorFromPixelDigisExtended.TTTracks = cms.VInputTag( cms.InputTag(L1TRK_NAME, L1TRK_LABEL) )
+    process.HybridNewKF = cms.Sequence(process.L1TExtendedHybridTracks + process.ProducerASP + process.ProducerTM + process.ProducerDR + process.ProducerKF + process.ProducerTQ + process.ProducerTFP)
     process.TTTracksEmulation = cms.Path(process.HybridNewKF)
     # Optionally include code producing performance plots & end-of-job summary.
-    process.TTTracksEmulationWithTruth = cms.Path(process.HybridNewKF + process.TrackTriggerAssociatorTracks + process.AnalyzerTracklet + process.AnalyzerTM + process.AnalyzerDR + process.AnalyzerKF + process.AnalyzerTFP )
+    process.TTTracksEmulationWithTruth = cms.Path(process.HybridNewKF + process.L1TExtendedHybridTracksWithAssociators + process.AnalyzerTracklet + process.AnalyzerTM + process.AnalyzerDR + process.AnalyzerKF + process.AnalyzerTFP )
     from L1Trigger.TrackFindingTracklet.Customize_cff import *
-    fwConfig( process )
+    fwConfig5( process )
     # Needed by L1TrackNtupleMaker
     process.HitPatternHelperSetup.useNewKF = True
+
+    # # ... Doesn't work lol.
+    # process.load( 'L1Trigger.TrackFindingTracklet.ProducerDisplaced_cff' )
+    # process.load( 'L1Trigger.TrackFindingTracklet.AnalyzerDisplaced_cff' )
+    # process.load( 'SimTracker.TrackTriggerAssociation.StubAssociator_cff' )
+    # from L1Trigger.TrackFindingTracklet.Customize_cff import *
+    # sim5Config( process )
+    # NHELIXPAR = 5
+    # L1TRK_NAME  = process.TrackFindingTrackletAnalyzer_params.OutputLabelTFP.value()
+    # L1TRK_LABEL = process.TrackFindingTrackletProducer_params.BranchTTTracks.value()
+    # L1TRUTH_NAME = "TTTrackAssociatorFromPixelDigisExtended"
+    # process.TTTrackAssociatorFromPixelDigisExtended.TTTracks = cms.VInputTag( cms.InputTag(L1TRK_NAME, L1TRK_LABEL) )
+    # process.Sim = cms.Sequence(process.L1TExtendedHybridTracks + process.ProducerASP + process.ProducerTM + process.ProducerDR + process.ProducerKF + process.ProducerTQ + process.ProducerTFP)
+    # process.TTTracksEmulationWithTruth = cms.Path(process.Sim + process.L1TExtendedHybridTracksWithAssociators + process.AnalyzerTracklet + process.AnalyzerSim)
+    # process.TTTracksEmulation = cms.Path(process.Sim)
 
 # prompt tracklet track finding followed by Track Processing simulation (4 param fit)
 elif (L1TRKALGO == 'HYBRID_SIM'):

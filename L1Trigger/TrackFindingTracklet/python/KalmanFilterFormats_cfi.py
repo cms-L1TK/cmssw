@@ -25,6 +25,8 @@ HybridKalmanFilterFormats_params = cms.PSet (
   WidthC40 = cms.int32( 20 ), # number of bits used to represent C40, not used for 4-parameter fit
   WidthC41 = cms.int32( 20 ), # number of bits used to represent C41, not used for 4-parameter fit
 
+  WidthDr  = cms.int32( 20 ), # number of bits used to represent dr
+
 # configuration of internal KF variable bases which can be shifted by powers of 2 w.r.t. KF output track parameter
 # TrackerTFPProducer_params.PrintKFDebug printouts unused MSB for each variable, so that one could consider decreasing the basseshift by that amount
 # numerical instabillity (negative C00, C11, C22, C33) requires smaller baseshifts of related variables (rx, Sxx, Kxx, Rxx, invRxx)
@@ -71,13 +73,39 @@ HybridKalmanFilterFormats_params = cms.PSet (
   BaseShiftC40         = cms.int32(   1 ), # precision difference in powers of 2 between C40 and inv2R * d0, not used for 4-parameter fit
   BaseShiftC41         = cms.int32(   1 ), # precision difference in powers of 2 between C41 and phiT * d0, not used for 4-parameter fit
 
-  BaseShiftInvDH       = cms.int32( -23 ),
+  BaseShiftInvDH       = cms.int32( -23 ), # not used for 4-parameter fit
   BaseShiftInvDH2      = cms.int32( -30 ),
   BaseShiftHv0         = cms.int32(   3 ),
   BaseShiftHv1         = cms.int32(  -2 ),
   BaseShiftH2v0        = cms.int32(  16 ),
   BaseShiftH2v1        = cms.int32(  11 ),
 
-  baseShiftInvH        = cms.int32( -20 ), # not used for 4-parameter fit
+  baseShiftInvH        = cms.int32( -20 ),
+  BaseShiftDHDH        = cms.int32(  -5 ),
+  BaseShiftInvDHDH     = cms.int32( -25 ),
+  BaseShiftW           = cms.int32(   2 ),
+  BaseShiftWr          = cms.int32(   0 ),
+  BaseShiftWrr         = cms.int32(   9 ),
+  BaseShiftDr          = cms.int32(  21 ),
+  BaseShiftInvDr       = cms.int32( -51 ),
+  BaseShiftX1i         = cms.int32(   1 ),
+  BaseShiftX4i         = cms.int32(  11 ),
+  
+  BaseShiftInvW        = cms.int32(  -2 ),
+  BaseShiftZn2         = cms.int32(  12 ),
+  BaseShiftX3Num       = cms.int32(   2 ),
+  BaseShiftInvDrApprox = cms.int32( -62 ),
+  BaseShiftInvDrCor    = cms.int32( -24 ),
+  BaseShiftZn2Shifted  = cms.int32(   5 ),
+  BaseShiftWShifted    = cms.int32(  10 ),
+  BaseShiftWrShifted   = cms.int32(  17 ),
+  BaseShiftWrrShifted  = cms.int32(  17 ),
+
+  BaseShiftX0Sq        = cms.int32(   6 ),
+  BaseShiftX1Sq        = cms.int32(  23 ),
+  BaseShiftX4Sq        = cms.int32(  23 ),
+  BaseShiftX0X1        = cms.int32(  15 ),
+  BaseShiftX4X0        = cms.int32(  15 ),
+  BaseShiftX4X1        = cms.int32(  24 ),
 
 )

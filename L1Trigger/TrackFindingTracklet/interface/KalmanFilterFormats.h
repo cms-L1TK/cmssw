@@ -143,6 +143,7 @@ namespace trklet {
     int widthX1_;
     int widthX2_;
     int widthX3_;
+    int widthX4_;
     int widthC00_;
     int widthC01_;
     int widthC11_;
@@ -153,11 +154,6 @@ namespace trklet {
     int widthC40_;
     int widthC41_;
     int widthDr_;
-    int baseShiftx0_;
-    int baseShiftx1_;
-    int baseShiftx2_;
-    int baseShiftx3_;
-    int baseShiftx4_;
     int baseShiftr0_;
     int baseShiftr1_;
     int baseShiftS00_;

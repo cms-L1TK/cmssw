@@ -78,6 +78,7 @@ namespace trklet {
     iConfig_.widthX1_ = iConfig.getParameter<int>("WidthX1");
     iConfig_.widthX2_ = iConfig.getParameter<int>("WidthX2");
     iConfig_.widthX3_ = iConfig.getParameter<int>("WidthX3");
+    iConfig_.widthX4_ = iConfig.getParameter<int>("WidthX4");
     iConfig_.widthC00_ = iConfig.getParameter<int>("WidthC00");
     iConfig_.widthC01_ = iConfig.getParameter<int>("WidthC01");
     iConfig_.widthC11_ = iConfig.getParameter<int>("WidthC11");
@@ -88,11 +89,6 @@ namespace trklet {
     iConfig_.widthC40_ = iConfig.getParameter<int>("WidthC40");
     iConfig_.widthC41_ = iConfig.getParameter<int>("WidthC41");
     iConfig_.widthDr_  = iConfig.getParameter<int>("WidthDr");
-    iConfig_.baseShiftx0_ = iConfig.getParameter<int>("BaseShiftx0");
-    iConfig_.baseShiftx1_ = iConfig.getParameter<int>("BaseShiftx1");
-    iConfig_.baseShiftx2_ = iConfig.getParameter<int>("BaseShiftx2");
-    iConfig_.baseShiftx3_ = iConfig.getParameter<int>("BaseShiftx3");
-    iConfig_.baseShiftx4_ = iConfig.getParameter<int>("BaseShiftx4");
     iConfig_.baseShiftr0_ = iConfig.getParameter<int>("BaseShiftr0");
     iConfig_.baseShiftr1_ = iConfig.getParameter<int>("BaseShiftr1");
     iConfig_.baseShiftS00_ = iConfig.getParameter<int>("BaseShiftS00");
