@@ -170,9 +170,7 @@ namespace trackerDTC {
   }
 
   // stub phi uncertainty in rad for given track inv2R
-  double SensorModule::dPhi(double inv2R) const {
-    return (dR_ + scattering_) * std::abs(inv2R) + sigma_;
-  }
+  double SensorModule::dPhi(double inv2R) const { return (dR_ + scattering_) * std::abs(inv2R) + sigma_; }
 
   // encode bend
   int SensorModule::decodeBend(double bendBE) const {
