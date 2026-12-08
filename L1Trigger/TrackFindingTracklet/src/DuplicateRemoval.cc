@@ -321,7 +321,10 @@ namespace trklet {
         const bool t = id < setup_->sysNumBarrelLayerPS() &&
                        std::abs(stub->z_) > tt::digi(setup_->tbTiltedLayerLimitsZ(id), setup_->tbBaseZ());
         const double r = tt::digi(stub->r_, setup_->drBaseR());
-        const double res = tt::digi(sm->pitchRow() / r / 2., dataFormats_->base(Variable::dPhi, Process::dr));
+        double res = sm->pitchRow() / r;
+        if (!barrel || tilted_)
+          res += sm->dR() * sm->numRows() * sm->pitchRow() / std::sqrt(12.) / pow(r, 2);
+        res = tt::digi(res / 2., dataFormats_->base(Variable::dPhi, Process::dr));
         const double dT = sm->pitchCol() * (setup_->smTiltApproxSlope() * cot + setup_->smTiltApproxIntercept()) / 2.;
         const double dB = sm->pitchCol() / 2.;
         const double dD = sm->pitchCol() * cot / 2.;
