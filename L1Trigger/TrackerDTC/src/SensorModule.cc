@@ -149,12 +149,10 @@ namespace trackerDTC {
     // partial phi uncertainty
     sigma_ = pitchRow_ / r_;
     if (!barrel || tilted_) {
-      const double x = numRows_ / 2.;
-      const double y = numColumns_ / 2.;
-      sigma_ = std::atan(x * pitchRow_ / (r_ - y * pitchCol_));
-      sigma_ -= std::atan((x - 1) * pitchRow_ / (r_ - ((y - 1) * pitchCol_)));
+      double cor = pitchCol_ * numRows_ * pitchRow_ / std::sqrt(12.) / pow(r_, 2);
       if (tilted_)
-        sigma_ *= std::abs(sinTilt_);
+        cor *= std::abs(sinTilt_);
+      sigma_ += cor;
     }
   }
 
