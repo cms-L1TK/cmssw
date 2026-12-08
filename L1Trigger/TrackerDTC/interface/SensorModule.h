@@ -108,8 +108,8 @@ namespace trackerDTC {
     double dR() const { return dR_; }
     // stub z uncertainty in cm for given track cot
     double dZ(double) const;
-    // stub phi uncertainty in rad for given stub radius and track inv2R
-    double dPhi(double, double) const;
+    // stub phi uncertainty in rad for given track inv2R
+    double dPhi(double) const;
     // tilt correction parameter used to project r to z uncertainty
     double tiltCorrectionSlope() const { return tiltCorrectionSlope_; }
     // tilt correction parameter used to project r to z uncertainty
@@ -198,6 +198,8 @@ namespace trackerDTC {
     double addPhiUncertainty_;
     // radial uncertainty
     double dR_;
+    // partial phi uncertainty
+    double sigma_;
   };
 
 }  // namespace trackerDTC

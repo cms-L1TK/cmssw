@@ -146,6 +146,14 @@ namespace trackerDTC {
       dR_ = pitchCol_;
     else if (tilted_)
       dR_ = setup->smTiltUncertaintyR();
+    // partial phi uncertainty
+    sigma_ = pitchRow_ / r_;
+    if (!barrel || tilted_) {
+      double cor = pitchCol_ * numRows_ * pitchRow_ / std::sqrt(12.) / pow(r_, 2);
+      if (tilted_)
+        cor *= std::abs(sinTilt_);
+      sigma_ += cor;
+    }
   }
 
   // stub z uncertainty in cm for given track cot
@@ -159,11 +167,8 @@ namespace trackerDTC {
       return pitchCol_ * std::abs(cot);
   }
 
-  // stub phi uncertainty in rad for given stub radius and track inv2R
-  double SensorModule::dPhi(double r, double inv2R) const {
-    //return ((dR_ + scattering_) * std::abs(inv2R)) + clusterWidth_ * pitchRow_ / r + addPhiUncertainty_;
-    return scattering_ * std::abs(inv2R) + pitchRow_ / r;
-  }
+  // stub phi uncertainty in rad for given track inv2R
+  double SensorModule::dPhi(double inv2R) const { return (dR_ + scattering_) * std::abs(inv2R) + sigma_; }
 
   // encode bend
   int SensorModule::decodeBend(double bendBE) const {
