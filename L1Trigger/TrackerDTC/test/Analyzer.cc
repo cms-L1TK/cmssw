@@ -328,7 +328,7 @@ namespace trackerDTC {
       double dZ = z0 + tt.perp() * cot - tt.z();
       double dR = tt.perp() - dtc.perp();
       Module m = module(sm);
-      dPhi /= sm->dPhi(dtc.perp(), inv2R) / std::sqrt(12);
+      dPhi /= sm->dPhi(inv2R) / std::sqrt(12);
       dZ /= sm->dZ(cot) / std::sqrt(12);
       dR /= sm->dR() / std::sqrt(12);
       std::vector<double> d{{dR, dPhi, dZ}};
