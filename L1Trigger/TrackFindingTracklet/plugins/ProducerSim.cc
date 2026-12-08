@@ -436,7 +436,7 @@ namespace trklet {
     H_ = gp.perp();
     m0_ = tt::deltaPhi(gp.phi() - phiR);
     m1_ = gp.z();
-    d0_ = .5 * sm_->dPhi(H_, x0);
+    d0_ = .5 * sm_->dPhi(x0);
     d1_ = .5 * sm_->dZ(x2);
     v0_ = std::pow(d0_, 2) / 3.;
     v1_ = std::pow(d1_, 2) / 3.;
