@@ -95,6 +95,14 @@ void TripletEngineUnit::reset() {
   candtriplets_.reset();
 }
 
+
+// step() first moves the previous candidate triplet down the 2-stage output pipeline into candtriplets_. 
+// Then tests one (outer, inner) stub combination for the current middle stub. 
+// Inner stubs already marked bad are skipped. 
+// The outer stub must pass its r/z, phi range and pT LUT cuts, otherwise move to the next outer stub. 
+// The inner stub must pass its own cuts, and if it fails them it is marked bad for every later outer stub. 
+// In addition, the outer-middle stub combination sets an r/z window on the inner stub.
+// Only for seeds L3L4L2 and L5L6L4: the outer-middle stub combination sets a phi window and allowed-bend mask on the inner stub. 
 void TripletEngineUnit::step() {
   if (goodtriplet__) {
     candtriplets_.store(candtriplet__);
@@ -132,13 +140,11 @@ void TripletEngineUnit::step() {
     }
   }
 
-  // get inner and outer projected stub for certain next value
-  int ibin_out = trpdata_.start_out_ + next_out_;  // this is the coarse bin
+  // get outer stub
+  int ibin_out = trpdata_.start_out_ + next_out_;  // this is the coarse r/z bin
   const VMStubTE& outervmstub = outervmstubs_[outmem_]->getVMStubTEBinned(ibin_out, istub_out_);
-  //   if (outervmstub.stub()->layerdisk() >= N_LAYER)
-  //     std::cout << "BENDBITS seed " << iSeed_ << " PS " << outervmstub.stub()->isPSmodule()
-  //             << " nbits " << outervmstub.bend().nbits() << std::endl;
 
+  // checks that the outer stub sits inside the outer r/z window predicted from the middle stub
   int rzbin_out = (outervmstub.vmbits().value() & (settings_->NLONGVMBINS() - 1));
   if (trpdata_.start_out_ != ibin_out)  // if looking at the "next" bin
     rzbin_out += (1 << NFINERZBITS);
@@ -146,34 +152,39 @@ void TripletEngineUnit::step() {
   bool rz_out_ok =
       !(rzbin_out < trpdata_.rzbinfirst_out_ || rzbin_out - trpdata_.rzbinfirst_out_ > trpdata_.rzdiffmax_out_);
 
-  // phi / bend cuts on outer
+  // deltaphi (measured in finephi bins units) / bend cuts on outer stub.
   FPGAWord ifinephiouter = outervmstub.finephi();
-  // retrieve lut value: first calculate the phi value, as done in TrackletLUT
+  // Rebuild the outer stub phi value across the whole sector.
+  // phibin() is the VM bin of the memory over the sector (count starts from 1, but we should count from 0 so phibin() -1).
+  // Shifting it left by nfinephi_out and adding the stub finephi gives its phi position 
+  // on a scale of nbitsallstubs + nbitsvmte + nfinephi bits per sector
+  // Note about shiftout: the outer and middle phi values come in different units: 
+  // - middlefinephi_ is the top nbitsfinephi_ bits of the middle stub's phicorr
+  // - outerfinephi has only nbitsallstubs + nbitsvmte + nfinephi bits per sector, which is coarser.
+  // - shiftout is the difference in bits. Shifting the outer value left by shiftout puts outerfinephi in middle units
   const int nfinephi_out = settings_->nfinephi(1, iSeed_);
   const int shiftout =
-      nbitsfinephi_ - settings_->nbitsallstubs(layerdisk2_) - settings_->nbitsvmte(1, iSeed_) - nfinephi_out;
+      nbitsfinephi_ - settings_->nbitsallstubs(layerdisk2_) - settings_->nbitsvmte(1, iSeed_) - nfinephi_out;    
   int outerfinephi = ((((int)outervmstubs_[outmem_]->phibin() - 1) << nfinephi_out) + (int)ifinephiouter.value())
                      << shiftout;
 
-  //   int outerfinephi = iAllStub_ * (1 << (nbitsfinephi_ - settings_->nbitsallstubs(outervmstub.stub()->layerdisk()))) +
-  //                      phi_out_ * (1 << settings_->nfinephi(1, iSeed_)) + ifinephiouter.value();
-  //   if (phi_out_ >= 2 * settings_->nvmte(1, iSeed_))
-  //       outerfinephi = iAllStub_ * (1 << (nbitsfinephi_ - settings_->nbitsallstubs(outervmstub.stub()->layerdisk()))) +
-  //                      (phi_out_ - 24) * (1 << settings_->nfinephi(1, iSeed_)) + ifinephiouter.value(); // 24 = 3 * settings_.nvmte(1, iSeed)
-
+  // compute the signed phi distance between the outer and middle stub fine phi and
+  // check if within the range defined by the LUT via nbitsfinephiouterdiff_
   int idphi_out = outerfinephi - trpdata_.middlefinephi_;
   bool inrange_out = true;
-  if (iSeed_ == 8 || iSeed_ == 9 || iSeed_ == 10) {
+  if (iSeed_ == Seed::L3L4L2 || iSeed_ == Seed::L5L6L4 || iSeed_ == Seed::L2L3D1) {
     inrange_out =
         (idphi_out < (1 << (nbitsfinephiouterdiff_ - 1))) && (idphi_out >= -(1 << (nbitsfinephiouterdiff_ - 1)));
   }
+  // deltaphi will be used as index of the pt consistency LUT and must be non signed, but idphi_out is a signed difference
+  // -> masking to nbitsfinephiouterdiff_ bits turns the signed value into its n-bit two's-complement pattern
   int idphi_out_for_index = idphi_out & ((1 << nbitsfinephiouterdiff_) - 1);
 
+  // bend consistency cut between middle and outer stub
   bool pass_pt_cut_out = true;
   FPGAWord outerbend = outervmstub.bend();
-  if (iSeed_ == 8 || iSeed_ == 9 || iSeed_ == 10) {
+  if (iSeed_ == Seed::L3L4L2 || iSeed_ == Seed::L5L6L4 || iSeed_ == Seed::L2L3D1) {
     int ptouterindex = projPtIndex(idphi_out_for_index, layerdisk2_, outervmstub, ibin_out, rzbin_out);
-    //     int ptouterindex = (idphi_out_for_index << outerbend.nbits()) + outerbend.value();
     int ptmiddleindex = (idphi_out_for_index << trpdata_.middlebend_.nbits()) + trpdata_.middlebend_.value();
     pass_pt_cut_out = pttablemiddle_->lookup(ptmiddleindex) && pttableouter_->lookup(ptouterindex);
   }
@@ -190,7 +201,7 @@ void TripletEngineUnit::step() {
   int dphi_in_lo = -(1 << (nbitsfinephiinnerdiff_ - 1));
   int dphi_in_hi = (1 << (nbitsfinephiinnerdiff_ - 1)) - 1;
   int innerbendmask = -1;  // all inner bends allowed
-  if (iSeed_ == 8 || iSeed_ == 9) {
+  if (iSeed_ == Seed::L3L4L2 || iSeed_ == Seed::L5L6L4) {
     int phibend_index = (idphi_out_for_index << (trpdata_.middlebend_.nbits() + outerbend.nbits())) +
                         (trpdata_.middlebend_.value() << outerbend.nbits()) + outerbend.value();
     int window = pairphiwindow_->lookup(phibend_index);
@@ -217,18 +228,13 @@ void TripletEngineUnit::step() {
     return;
   }
 
-  // retrieve inner stub
+  // retrieve the inner stub
   int ibin_in = trpdata_.start_in_ + next_in_;
   const VMStubTE& innervmstub = innervmstubs_[inmem_]->getVMStubTEBinned(ibin_in, istub_in_);
 
-  // info for phi / bend cuts on inner
+  // deltaphi (measured in finephi bins units) / bend cuts on outer stub.
+  // similar procedure to what done previously for the outer stub
   FPGAWord ifinephiinner = innervmstub.finephi();
-  assert(ifinephiinner == innervmstub.finephi());
-  //   int innerfinephi = iAllStub_ * (1 << (nbitsfinephi_ - settings_->nbitsallstubs(innervmstub.stub()->layerdisk()))) +
-  //                      phi_in_ * (1 << settings_->nfinephi(1, iSeed_)) + ifinephiinner.value();
-  //   if (phi_in_ >= 2 * settings_->nvmte(1, iSeed_))
-  //       innerfinephi = iAllStub_ * (1 << (nbitsfinephi_ - settings_->nbitsallstubs(innervmstub.stub()->layerdisk()))) +
-  //                      (phi_in_ - 24) * (1 << settings_->nfinephi(1, iSeed_)) + ifinephiinner.value(); // 24 = 3 * settings_.nvmte(1, iSeed)
 
   const unsigned int row = innervmrow_[inmem_];
   const int nfinephi_in = settings_->nfinephi(row, iSeed_);
@@ -239,34 +245,34 @@ void TripletEngineUnit::step() {
 
   int idphi_in = innerfinephi - trpdata_.middlefinephi_;
   bool inrange_in = true;
-  if (iSeed_ == 8 || iSeed_ == 9 || iSeed_ == 10) {
+  if (iSeed_ == Seed::L3L4L2 || iSeed_ == Seed::L5L6L4 || iSeed_ == Seed::L2L3D1) {
     inrange_in = (idphi_in < (1 << (nbitsfinephiinnerdiff_ - 1))) && (idphi_in >= -(1 << (nbitsfinephiinnerdiff_ - 1)));
   }
   int idphi_in_for_index = idphi_in & ((1 << nbitsfinephiinnerdiff_) - 1);
 
-  // check if r/z of inner stubs is within projection range
+  // check if r/z of inner stubs is within range from the middle stub projection
   int rzbin_in = (innervmstub.vmbits().value() & (settings_->NLONGVMBINS() - 1));
   if ((trpdata_.start_in_ != ibin_in))
     rzbin_in += (1 << NFINERZBITS);
 
   bool rz_in_ok = !(rzbin_in < trpdata_.rzbinfirst_in_ || rzbin_in - trpdata_.rzbinfirst_in_ > trpdata_.rzdiffmax_in_);
 
-  // phi / bend cuts on inner
+  // bend consistency cut on the inner stub
   bool pass_pt_cut_inner = true;
   bool in_pair_window = true;
   FPGAWord innerbend = innervmstub.bend();
-  if (iSeed_ == 8 || iSeed_ == 9 || iSeed_ == 10) {
-    //     int ptinnerindex = (idphi_in_for_index << innerbend.nbits()) + innerbend.value();
-    //     int ptmiddleinindex = (idphi_in_for_index << trpdata_.middlebend_.nbits()) + trpdata_.middlebend_.value();
+  if (iSeed_ == Seed::L3L4L2 || iSeed_ == Seed::L5L6L4 || iSeed_ == Seed::L2L3D1) {
     int ptinnerindex = projPtIndex(idphi_in_for_index, layerdisk3_, innervmstub, ibin_in, rzbin_in);
     int ptmiddleinindex = idphi_in_for_index;
+    // if the inner stub is on a disk, the index should include the radial bin
     if (layerdisk3_ >= N_LAYER) {
       const int ir_in = ((ibin_in & 3) << 1) + ((rzbin_in & ((1 << NFINERZBITS) - 1)) >> (NFINERZBITS - 1));
       ptmiddleinindex = (ptmiddleinindex << 3) + ir_in;
     }
     ptmiddleinindex = (ptmiddleinindex << trpdata_.middlebend_.nbits()) + trpdata_.middlebend_.value();
-
     pass_pt_cut_inner = pttablemiddlein_->lookup(ptmiddleinindex) && pttableinner_->lookup(ptinnerindex);
+    // check if within the phi window and allowed inner bends that came from the (middle, outer) pair
+    // currently effective only for seeds Seed::L3L4L2 and Seed::L5L6L4
     in_pair_window = (idphi_in >= dphi_in_lo && idphi_in <= dphi_in_hi) && ((innerbendmask >> innerbend.value()) & 1);
   }
 
@@ -294,40 +300,19 @@ void TripletEngineUnit::step() {
         std::tuple<const Stub*, const Stub*, const Stub*>(innervmstub.stub(), trpdata_.stub_, outervmstub.stub());
     goodtriplet_ = true;
   }
-
   // go to next projection (looping through all inner stubs for each outer stub)
   advanceIndices();
 }
 
+
 void TripletEngineUnit::advanceIndices() {
-  istub_in_++;
-  if (istub_in_ >= nstub_in_) {  // if gone through all in stubs, move to next in proj bin
-    nproj_in_++;
-    istub_in_ = 0;
-    if (nproj_in_ >= trpdata_.projbin_in_.size()) {  // if gone through all in proj bins, move to next out stub
-      istub_out_++;
-      nproj_in_ = 0;
-      if (istub_out_ >= nstub_out_) {  // if gone through all out stubs, move to next out proj bin
-        nproj_out_++;
-        istub_out_ = 0;
-        if (nproj_out_ >=
-            trpdata_.projbin_out_.size()) {  // if gone through all out proj bins, reset everything and stop engine unit
-          istub_in_ = 0;
-          istub_out_ = 0;
-          nproj_in_ = 0;
-          nproj_out_ = 0;
-          idle_ = true;
-          return;
-        }
-        // get next out proj bin
-        std::tie(next_out_, outmem_, nstub_out_, phi_out_) = trpdata_.projbin_out_[nproj_out_];
-      }
-    }
-    // get next in proj bin
-    std::tie(next_in_, inmem_, nstub_in_, phi_in_) = trpdata_.projbin_in_[nproj_in_];
-  }
+  if (++istub_in_ >= nstub_in_)
+    advanceInnerBin();
 }
 
+// skips the rest of the current inner VM-bin entry and move on to the next entry
+// it is called when innerEntryCompatible() shows that the entry's coarse r/z bin or phi range 
+// falls outside the window from the (middle, outer) pair -> none of its stubs can pass
 void TripletEngineUnit::advanceInnerBin() {
   nproj_in_++;
   istub_in_ = 0;

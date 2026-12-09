@@ -47,7 +47,7 @@ namespace trklet {
     double compute_dphimax(
         const std::vector<float>& d0_vals, const double rinv, double r1min, double r1max, double r2min, double r2max);
 
-    int compute_nfinephibins(int layerdisk, int iSeed_, double dphimax);
+    int compute_nfinephibins(int layerdisk, int iSeed_, double dphimax, bool innerproj);
     static unsigned int vmteRow(const VMStubsTEMemory* mem, unsigned int layerdisk);
 
   private:

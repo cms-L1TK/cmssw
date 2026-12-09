@@ -90,8 +90,8 @@ TrackletProcessorDisplaced::TrackletProcessorDisplaced(string name, Settings con
   double ndphimax_in = compute_dphimax(d0_vals, rinv, rin_min, rin_max, rmid_min, rmid_max);
 
   // number of fine phi bins in sector for the outer/inner layer
-  nbitsfinephiouterdiff_ = compute_nfinephibins(layerdisk2_, iSeed_, ndphimax_out);
-  nbitsfinephiinnerdiff_ = compute_nfinephibins(layerdisk3_, iSeed_, ndphimax_in);
+  nbitsfinephiouterdiff_ = compute_nfinephibins(layerdisk2_, iSeed_, ndphimax_out, false);
+  nbitsfinephiinnerdiff_ = compute_nfinephibins(layerdisk3_, iSeed_, ndphimax_in, true);
 
   nbitsfinephi_ = settings_.nbitsallstubs(layerdisk2_) + settings_.nbitsvmte(1, iSeed_) + settings_.nfinephi(1, iSeed_);
 
@@ -363,8 +363,9 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
     }
 
     //
-    // The second block fills the trpunit if data in buffer and process TripletEngineUnit step
-    //
+    // The second block fills the trpunit if data in buffer and process TripletEngineUnit step.
+    // Each TEU step() pushes the last candidate triplet into the output buffer and tests one (outer, inner) stub pair for the current middle stub. 
+    // The outer stub is checked first, then the inner stub against its own cuts and the outer stub's r/z/phi/bend windows (to be extended to all seeds). 
     //
 
     bool notemptytrpbuffer = !trpdatabuffer.empty();
@@ -380,13 +381,15 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
 
     //
     // The third block here checks if we have input stubs to process
-    //
+    // On each clock it reads one middle stub and builds the TrpEData package that a TripletEngineUnit then loops over in Block 2.
     //
 
+    // the TrpEData package made two clocks ago (trpdata___) is pushed into trpdatabuffer
     if (goodtrpdata___)
       trpdatabuffer.store(trpdata___);
     goodtrpdata = false;
 
+    // if the buffer isn't nearly full, the next middle stub is read from middleallstubs_[midmem] from the position kept in trpbuffer_
     unsigned int& istub = std::get<1>(trpbuffer_);
     unsigned int& midmem = std::get<2>(trpbuffer_);
     unsigned int midmemend = std::get<4>(trpbuffer_);
@@ -400,7 +403,7 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
 
       bool negdisk = (stub->disk().value() < 0);  // check if disk in negative z region
 
-      // get r/z index of the middle stub
+      // get r/z index of the middle stub, needed to read the r/z LUTs
       int indexz = (((1 << (stub->z().nbits() - 1)) + stub->z().value()) >> (stub->z().nbits() - nbitszfinebintable_));
       int indexr = -1;
       if (layerdisk1_ >= LayerDisk::D1) {  // if projecting from a disk
@@ -414,11 +417,18 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
         indexr = (((1 << (stub->r().nbits() - 1)) + stub->rvalue()) >> (stub->r().nbits() - nbitsrfinebintable_));
       }
 
-      // create lookupbits that define projections from middle stub
+      // retrieve the LUTs for r/z projections from the middle stub
+      // Each LUT provides a window through these values:
+      // start: the first coarse r/z bin
+      // next: 0 or 1, whether the window spills into the next coarse bin
+      // rzbinfirst and rzdiffmax: where the window starts and how wide it is in fine bins
       int lutval = -1;
       const auto& lutshift = innerTable_.nbits();
+      // LUT for the r/z window on the outer layer
       lutval = innerTable_.lookup((indexz << nbitsrfinebintable_) + indexr);
+      // LUT for the r/z window on the inner layer
       int lutval2 = innerThirdTable_.lookup((indexz << nbitsrfinebintable_) + indexr);
+      // the two LUTs are combined into one word
       if (lutval != -1 && lutval2 != -1)
         lutval += (lutval2 << lutshift);
       else  // skip this middle stub if any of the two luts is returning -1
@@ -432,23 +442,21 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
         int nbitsrzbin_out = N_RZBITS;  //number of bits for the r/z bins
         if (iSeed_ == Seed::D1D2L2)
           nbitsrzbin_out--;
-        int rzbinfirst_out = lookupbits.bits(0, NFINERZBITS);  // first small rz-bin projection
-        int next_out = lookupbits.bits(NFINERZBITS, 1);
-        int start_out = lookupbits.bits(NFINERZBITS + 1, nbitsrzbin_out);  // first large rz-bin projection
-        int rzdiffmax_out = lookupbits.bits(NFINERZBITS + 1 + nbitsrzbin_out, NFINERZBITS);
-        if (iSeed_ == Seed::D1D2L2 && negdisk)  // if projecting into disk
+        int rzbinfirst_out = lookupbits.bits(0, NFINERZBITS);                               // first fine rz-bin projection
+        int next_out = lookupbits.bits(NFINERZBITS, 1);                                     // should look at the next coarse rz-bin 
+        int start_out = lookupbits.bits(NFINERZBITS + 1, nbitsrzbin_out);                   // first coarse rz-bin projection
+        int rzdiffmax_out = lookupbits.bits(NFINERZBITS + 1 + nbitsrzbin_out, NFINERZBITS); // window width in number of fine rz-bins
+        if (iSeed_ == Seed::D1D2L2 && negdisk)  // convention to propagate to an outer disk when in the negative region  
           start_out += (1 << nbitsrzbin_out);
         int last_out = start_out + next_out;  // last rz bin projection
 
         // get r/z bins for projection into third (inner) layer/disk
         int nbitsrzbin_in = N_RZBITS;
-        int rzbinfirst_in = lookupbits.bits(lutshift, NFINERZBITS);
-        int next_in = lookupbits.bits(lutshift + NFINERZBITS, 1);
-        int start_in = lookupbits.bits(lutshift + NFINERZBITS + 1, nbitsrzbin_in);  // first rz bin projection
-        int rzdiffmax_in = lookupbits.bits(lutshift + NFINERZBITS + 1 + nbitsrzbin_in, NFINERZBITS);
-        // LUT doesn't know about z sign.
-        // So, first, mirror index of large z bin wrt center (as 0-3 bins are for negative z, 4 to 7 on the positive z).
-        // Then subtract next_in so that we take that into account
+        int rzbinfirst_in = lookupbits.bits(lutshift, NFINERZBITS);                                   // first fine rz-bin projection
+        int next_in = lookupbits.bits(lutshift + NFINERZBITS, 1);                                     // should look at the next coarse rz-bin  
+        int start_in = lookupbits.bits(lutshift + NFINERZBITS + 1, nbitsrzbin_in);                    // first coarse rz-bin projection
+        int rzdiffmax_in = lookupbits.bits(lutshift + NFINERZBITS + 1 + nbitsrzbin_in, NFINERZBITS);  // window width in number of fine rz-bins
+        // LUT doesn't know about z sign, so, we should mirror the inner layer (L2) bins 
         if (iSeed_ == Seed::D1D2L2 && negdisk)
           mirrorRZWindowNegZ(settings_.NLONGVMBINS(), start_in, next_in, rzbinfirst_in, rzdiffmax_in);
         int last_in = start_in + next_in;  // last large rz-bin projection
@@ -456,12 +464,15 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
         // find the phi region where outer / inner stubs are expected, based on middle stub phi
         // and on the LUTs
         FPGAWord phicorr = stub->phicorr();
-        // nbitsallstubs is the same for all layers except L1
-        // the other two pars only depend on the seed, not on the layer
         int middlefinephi = phicorr.bits(phicorr.nbits() - nbitsfinephi_, nbitsfinephi_);
         FPGAWord middlebend = stub->bend();
 
-        // use pt cut in phiregion
+        // retrieve the middle stub index in the LUTs for the phi region and pt consistency
+        // nbits of the bend depend on the stub being PS (3b) or 2S (4b)
+        // seeds L3L4L2 and L2L3D1 have a middle stub on PS layers
+        // seed L5L6L4 has middle stub on 2S layer
+        // seed D1D2L2 does not have an equivalent LUT implemented yet, as its middle stub couls
+        // in principle be PS or 2S -> case is not yet covered here
         unsigned int nbendbitsmiddle = 3;
         if (iSeed_ == Seed::L5L6L4) {
           nbendbitsmiddle = 4;
@@ -469,28 +480,14 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
         unsigned int useregindex = (middlefinephi << nbendbitsmiddle) + middlebend.value();
 
         int usereg_out = -1;
+        int usereg_in = -1;
         if (iSeed_ == Seed::L3L4L2 || iSeed_ == Seed::L5L6L4 || iSeed_ == Seed::L2L3D1)
           usereg_out = useOuterRegiontable_.lookup(useregindex);
-        int usereg_in = -1;
         if (iSeed_ == Seed::L3L4L2 || iSeed_ == Seed::L5L6L4)
           usereg_in = useInnerRegiontable_.lookup(useregindex);
         else if (iSeed_ == Seed::L2L3D1) {  // new
           // D1 projection: the inner region table has 3 r bits (8 bins over [40, rmaxdisk], same binning as the VM router).
-          // OR over all r bins covered by the projection window. Bit 2 of start_in is the z sign: mask it.
-          // this option is looser because it accounts for the OR of all bins
-          //   const int nfine = 1 << NFINERZBITS;                                  // 8 fine bins per coarse bin
-          //   const int fine_first = ((start_in & 3) * nfine) + rzbinfirst_in;
-          //   int fine_last = fine_first + rzdiffmax_in;
-          //   if (rzdiffmax_in >= nfine - 1)                                       // saturated: open to end of last coarse bin
-          //     fine_last = ((start_in & 3) + next_in + 1) * nfine - 1;
-          //   fine_last = std::min(fine_last, 4 * nfine - 1);                      // 4 coarse bins per z side
-          //   const int ir_first = fine_first >> (NFINERZBITS - 1);                // 2 coarse bits + top fine bit
-          //   const int ir_last  = fine_last  >> (NFINERZBITS - 1);
-          //   usereg_in = 0;
-          //   for (int ir = ir_first; ir <= ir_last; ir++)
-          //     usereg_in |= useInnerRegiontable_.lookup((useregindex << 3) + ir);
-          // this option is tighter and similar to what is done in the prompt, it only consider the first r bin
-          // could cut away some efficiency (however it should help more with truncation?). to be checked against option above
+          // similar to what is done in the prompt, only consider the first r bin
           constexpr unsigned int nrbits = 3;
           const int ir = ((start_in & ((1 << (nrbits - 1)) - 1)) << 1) + (rzbinfirst_in >> (NFINERZBITS - 1));
           usereg_in = useInnerRegiontable_.lookup((useregindex << nrbits) + ir);
@@ -517,9 +514,11 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
         trpdata.rzdiffmax_in_pair_.clear();
         trpdata.rznext_in_pair_.clear();
 
-        // here loop on start+first to start + maxdiff
-        // for each out r/z bin, find range of inner r/z bins
-        // save this into some vector of trpdata
+        // For each fine outer r/z bin in the outer window, innerFromPairTable_ gives an inner r/z window, 
+        // conditioned on the (middle, outer) pair. Same info as in the previous r/z LUTs.
+        // A width saturated at 7 is opened to the end of the last coarse bin, then mirrored for negative z. 
+        // If the LUT has nothing, the window is left fully open. 
+        // Results go into the rz*_in_pair_ vectors, which the TEU indexes with rel_pos.
         int lutval_pair = -1;
         unsigned int nbitsrzbin_out_pairlut = N_RZBITS;
         if (iSeed_ == Seed::D1D2L2)
@@ -529,6 +528,7 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
         const int nouterslots_pairlut = (1 << shift_outercoarse);
         const int negoffset_out = (iSeed_ == Seed::D1D2L2 && negdisk) ? ((1 << nbitsrzbin_out) << NFINERZBITS) : 0;
 
+        // here loop from (start + first) to (start + maxdiff).
         for (int irz_out = start_out * (1 << NFINERZBITS) + rzbinfirst_out;
              irz_out <= start_out * (1 << NFINERZBITS) + rzbinfirst_out + rzdiffmax_out;
              irz_out++) {
@@ -568,9 +568,12 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
           }
         }
 
+        // now finally loop on the VM memories for the outer stubs within the allowed (start,last) range
+        // For every coarse bin in the outer window and every outer VM memory:
+        //  - label "out_phi_region" based on its phi region, and compute the distance wrt the AllStubMem of the middle stub. 
+        //  - memory is dropped if usereg_out excludes that region
         for (int ibin_out = start_out; ibin_out <= last_out; ibin_out++) {
           for (unsigned int outmem = 0; outmem < outervmstubs_.size(); outmem++) {
-            // for each memory, check if its phi region is compatible
             const unsigned int nbitsvm_out = settings_.nbitsvmte(outervmrow_[outmem], iSeed_);
             const unsigned int nvm_out = 1u << nbitsvm_out;
             const int ivm = static_cast<int>(outervmstubs_[outmem]->phibin()) - 1;  // global VM bin in sector
@@ -586,7 +589,7 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
               }
             }
 
-            // check if the memory is not empty
+            // check: if the memory is not empty, emplace it into the trpdata vector for this middle stub
             unsigned int nstubs_out = outervmstubs_[outmem]->nVMStubsBinned(ibin_out);
             if (nstubs_out > 0)
               trpdata.projbin_out_.emplace_back(
@@ -596,11 +599,15 @@ void TrackletProcessorDisplaced::execute(unsigned int iSector, double phimin, do
 
         unsigned int max_nstubs = 0;
         unsigned int max_nbins = 0;
+        // now loop on the VM memories for the inner stubs within the allowed (start,last) range
+        // with the ame procedure as for the outer stub memories.
+        // In this case also save the max nstubs and nbins per mem, needed in the TEU to set the shape of the vector
+        // flagging inner stubs as bad if not passing cuts
         for (int ibin_in = start_in; ibin_in <= last_in; ibin_in++) {
           for (unsigned int inmem = 0; inmem < innervmstubs_.size(); inmem++) {
             // for each memory, check if its phi region is compatible
             const unsigned int nbitsvm_in =
-                settings_.nbitsvmte(innervmrow_[inmem], iSeed_);  // 3 for 8/9 (row 1), 2 for seed 10 (row 2)
+                settings_.nbitsvmte(innervmrow_[inmem], iSeed_); 
             const unsigned int nvm_in = 1u << nbitsvm_in;
             const int ivm = static_cast<int>(innervmstubs_[inmem]->phibin()) - 1;  // global VM bin in sector
             const int diff_reg = (ivm >> nbitsvm_in) - static_cast<int>(iAllStub_);
@@ -736,6 +743,7 @@ double TrackletProcessorDisplaced::compute_dphimax(
   return dphimax;
 }
 
+// computes approximate value of phi at radius r for a displaced helix of signed curvature radius rho and impact parameter d0 
 double TrackletProcessorDisplaced::compute_phi(double r, double rho, double d0) {
   return (-r / 2. / rho + d0 / r + d0 * d0 / 2. / r / rho - 2 * d0 * r / 4. / rho / rho +
           1.0 / 6.0 * pow(-r / 2 / rho + d0 / r, 3));
@@ -752,17 +760,21 @@ double TrackletProcessorDisplaced::compute_deltaPhi(const double rinv, double d0
   return delta_phi;
 }
 
-int TrackletProcessorDisplaced::compute_nfinephibins(int layerdisk, int iSeed_, double dphimax) {
-  int nfinephibins = settings_.nallstubs(layerdisk) * settings_.nvmte(1, iSeed_) * (1 << settings_.nfinephi(1, iSeed_));
+// returns how many bits the finephi bin difference needs to cover a window of +/- dphimax
+// innerProj = true -> projecting to inner layer 
+// innerProj = false -> projecting to outer layer
+// based on innerProj, will read appropriate nvmte and nfinephi from tables in Settings, that follow this same numbering
+int TrackletProcessorDisplaced::compute_nfinephibins(int layerdisk, int iSeed_, double dphimax, bool innerproj) {
+  int inner = innerproj ? 2 : 1;
+  int nfinephibins = settings_.nallstubs(layerdisk) * settings_.nvmte(inner, iSeed_) * (1 << settings_.nfinephi(inner, iSeed_));
   double dfinephi = settings_.dphisectorHG() / nfinephibins;
-  // next line: passing layerdisk2, but nbitsallstubs is the same for all layers except L1, so it does not really matter for displaced seeds
-  // it also means that nbitsfinephi_ can be used for outer and inner
   int nbins_out = 2.0 * (dphimax / dfinephi + 1.0);
   // find the number of bits needed to represent nbins
   int bits = log(nbins_out) / log(2.0) + 1;
   return bits;
 }
 
+// returns N evenly spaced floats from A to B (A and B included)
 std::vector<float> TrackletProcessorDisplaced::linspace(float A, float B, int N) {
   std::vector<float> v(N);
   if (N == 1)
@@ -777,6 +789,10 @@ std::vector<float> TrackletProcessorDisplaced::linspace(float A, float B, int N)
   return v;
 }
 
+// LUT doesn't know about z sign, so, for negative z, mirrors the r–z search window (coarse start bin and fine bin first inside it) 
+// across the middle of the nlongvmbins long-VM bins, so the window built for positive z can be reused
+// - first, mirror index of large z bin wrt center (as 0-3 bins are for negative z, 4 to 7 on the positive z)
+// - then subtract next_in so that we take that into account
 void TrackletProcessorDisplaced::mirrorRZWindowNegZ(int nlongvmbins, int& start, int next, int& first, int diff) {
   const int nfine = 1 << NFINERZBITS;
   int lastfine = (nlongvmbins * nfine - 1) - (start * nfine + first);  // mirror of old first fine bin

@@ -1768,8 +1768,7 @@ double TrackletLUT::Calc_proj_z_from_pair(
   double slope = (z_middle - z_outer) / (r_middle - r_outer);
   double z0 = z_middle - r_middle * slope;  // traj's z value at r = 0
   // Constrain the extrapolated z0 to the allowed luminous region (TBFIXED)
-  if (abs(z0) > 30.) 
-//   if (abs(z0) > settings_.disp_z0cut()) 
+  if (abs(z0) > settings_.disp_z0cut()) 
     return -999.;
 
   // Recompute the projected z at r_inner using z0
