@@ -1617,8 +1617,8 @@ int TrackletLUT::getVMRLookupTriplet(unsigned int layerdisk_inner,
     double zmin = minIgnoreSentinel({z1, z2, z3, z4, z5, z6, z7, z8, z9, z10, z11, z12, z13, z14, z15, z16});
     double zmax = maxIgnoreSentinel({z1, z2, z3, z4, z5, z6, z7, z8, z9, z10, z11, z12, z13, z14, z15, z16});
 
-    int NBINS = settings_.NLONGVMBINS() * settings_.NLONGVMBINS();                 
-    int zbin1 = NBINS * (zmin + settings_.zlength()) / (2 * settings_.zlength()); 
+    int NBINS = settings_.NLONGVMBINS() * settings_.NLONGVMBINS();
+    int zbin1 = NBINS * (zmin + settings_.zlength()) / (2 * settings_.zlength());
     int zbin2 = NBINS * (zmax + settings_.zlength()) / (2 * settings_.zlength());
 
     if (zbin1 >= NBINS)
@@ -1768,7 +1768,7 @@ double TrackletLUT::Calc_proj_z_from_pair(
   double slope = (z_middle - z_outer) / (r_middle - r_outer);
   double z0 = z_middle - r_middle * slope;  // traj's z value at r = 0
   // Constrain the extrapolated z0 to the allowed luminous region (TBFIXED)
-  if (abs(z0) > settings_.disp_z0cut()) 
+  if (abs(z0) > settings_.disp_z0cut())
     return -999.;
 
   // Recompute the projected z at r_inner using z0

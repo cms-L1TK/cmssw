@@ -95,14 +95,13 @@ void TripletEngineUnit::reset() {
   candtriplets_.reset();
 }
 
-
-// step() first moves the previous candidate triplet down the 2-stage output pipeline into candtriplets_. 
-// Then tests one (outer, inner) stub combination for the current middle stub. 
-// Inner stubs already marked bad are skipped. 
-// The outer stub must pass its r/z, phi range and pT LUT cuts, otherwise move to the next outer stub. 
-// The inner stub must pass its own cuts, and if it fails them it is marked bad for every later outer stub. 
+// step() first moves the previous candidate triplet down the 2-stage output pipeline into candtriplets_.
+// Then tests one (outer, inner) stub combination for the current middle stub.
+// Inner stubs already marked bad are skipped.
+// The outer stub must pass its r/z, phi range and pT LUT cuts, otherwise move to the next outer stub.
+// The inner stub must pass its own cuts, and if it fails them it is marked bad for every later outer stub.
 // In addition, the outer-middle stub combination sets an r/z window on the inner stub.
-// Only for seeds L3L4L2 and L5L6L4: the outer-middle stub combination sets a phi window and allowed-bend mask on the inner stub. 
+// Only for seeds L3L4L2 and L5L6L4: the outer-middle stub combination sets a phi window and allowed-bend mask on the inner stub.
 void TripletEngineUnit::step() {
   if (goodtriplet__) {
     candtriplets_.store(candtriplet__);
@@ -156,15 +155,15 @@ void TripletEngineUnit::step() {
   FPGAWord ifinephiouter = outervmstub.finephi();
   // Rebuild the outer stub phi value across the whole sector.
   // phibin() is the VM bin of the memory over the sector (count starts from 1, but we should count from 0 so phibin() -1).
-  // Shifting it left by nfinephi_out and adding the stub finephi gives its phi position 
+  // Shifting it left by nfinephi_out and adding the stub finephi gives its phi position
   // on a scale of nbitsallstubs + nbitsvmte + nfinephi bits per sector
-  // Note about shiftout: the outer and middle phi values come in different units: 
+  // Note about shiftout: the outer and middle phi values come in different units:
   // - middlefinephi_ is the top nbitsfinephi_ bits of the middle stub's phicorr
   // - outerfinephi has only nbitsallstubs + nbitsvmte + nfinephi bits per sector, which is coarser.
   // - shiftout is the difference in bits. Shifting the outer value left by shiftout puts outerfinephi in middle units
   const int nfinephi_out = settings_->nfinephi(1, iSeed_);
   const int shiftout =
-      nbitsfinephi_ - settings_->nbitsallstubs(layerdisk2_) - settings_->nbitsvmte(1, iSeed_) - nfinephi_out;    
+      nbitsfinephi_ - settings_->nbitsallstubs(layerdisk2_) - settings_->nbitsvmte(1, iSeed_) - nfinephi_out;
   int outerfinephi = ((((int)outervmstubs_[outmem_]->phibin() - 1) << nfinephi_out) + (int)ifinephiouter.value())
                      << shiftout;
 
@@ -304,14 +303,13 @@ void TripletEngineUnit::step() {
   advanceIndices();
 }
 
-
 void TripletEngineUnit::advanceIndices() {
   if (++istub_in_ >= nstub_in_)
     advanceInnerBin();
 }
 
 // skips the rest of the current inner VM-bin entry and move on to the next entry
-// it is called when innerEntryCompatible() shows that the entry's coarse r/z bin or phi range 
+// it is called when innerEntryCompatible() shows that the entry's coarse r/z bin or phi range
 // falls outside the window from the (middle, outer) pair -> none of its stubs can pass
 void TripletEngineUnit::advanceInnerBin() {
   nproj_in_++;
