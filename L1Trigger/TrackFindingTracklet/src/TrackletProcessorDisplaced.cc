@@ -90,8 +90,8 @@ TrackletProcessorDisplaced::TrackletProcessorDisplaced(string name, Settings con
   double ndphimax_in = compute_dphimax(d0_vals, rinv, rin_min, rin_max, rmid_min, rmid_max);
 
   // number of fine phi bins in sector for the outer/inner layer
-  nbitsfinephiouterdiff_ = compute_nfinephibins(layerdisk2_, iSeed_, ndphimax_out, false);
-  nbitsfinephiinnerdiff_ = compute_nfinephibins(layerdisk3_, iSeed_, ndphimax_in, true);
+  nbitsfinephiouterdiff_ = compute_nfinephibins(layerdisk2_, iSeed_, ndphimax_out);
+  nbitsfinephiinnerdiff_ = compute_nfinephibins(layerdisk3_, iSeed_, ndphimax_in);
 
   nbitsfinephi_ = settings_.nbitsallstubs(layerdisk2_) + settings_.nbitsvmte(1, iSeed_) + settings_.nfinephi(1, iSeed_);
 
@@ -762,13 +762,8 @@ double TrackletProcessorDisplaced::compute_deltaPhi(const double rinv, double d0
 }
 
 // returns how many bits the finephi bin difference needs to cover a window of +/- dphimax
-// innerProj = true -> projecting to inner layer
-// innerProj = false -> projecting to outer layer
-// based on innerProj, will read appropriate nvmte and nfinephi from tables in Settings, that follow this same numbering
-int TrackletProcessorDisplaced::compute_nfinephibins(int layerdisk, int iSeed_, double dphimax, bool innerproj) {
-  int inner = innerproj ? 2 : 1;
-  int nfinephibins =
-      settings_.nallstubs(layerdisk) * settings_.nvmte(inner, iSeed_) * (1 << settings_.nfinephi(inner, iSeed_));
+int TrackletProcessorDisplaced::compute_nfinephibins(int layerdisk, int iSeed_, double dphimax) {
+  int nfinephibins = settings_.nallstubs(layerdisk) * settings_.nvmte(1, iSeed_) * (1 << settings_.nfinephi(1, iSeed_));
   double dfinephi = settings_.dphisectorHG() / nfinephibins;
   int nbins_out = 2.0 * (dphimax / dfinephi + 1.0);
   // find the number of bits needed to represent nbins

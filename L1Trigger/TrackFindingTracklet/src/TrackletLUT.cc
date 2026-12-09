@@ -1767,7 +1767,7 @@ double TrackletLUT::Calc_proj_z_from_pair(
     double r_inner, double r_outer, double z_outer, double r_middle, double z_middle) const {
   double slope = (z_middle - z_outer) / (r_middle - r_outer);
   double z0 = z_middle - r_middle * slope;  // traj's z value at r = 0
-  // Constrain the extrapolated z0 to the allowed luminous region (TBFIXED)
+  // Constrain the extrapolated z0 to the allowed luminous region
   if (abs(z0) > settings_.disp_z0cut())
     return -999.;
 
@@ -1779,9 +1779,9 @@ double TrackletLUT::Calc_proj_z_from_pair(
 }
 
 double TrackletLUT::Calc_proj_r_from_pair(
-    double zmean, double tmp_outer_r, double tmp_outer_z, double tmp_middle_r, double tmp_middle_z) const {
-  double tmp_r = (zmean - tmp_outer_z) * (tmp_middle_r - tmp_outer_r) / (tmp_middle_z - tmp_outer_z) + tmp_outer_r;
-  return tmp_r;
+    double z_inner, double r_outer, double z_outer, double r_middle, double z_middle) const {
+  double r_inner = (z_inner - z_outer) * (r_middle - r_outer) / (z_middle - z_outer) + r_outer;
+  return r_inner;
 }
 
 // Pair phi + bend window
