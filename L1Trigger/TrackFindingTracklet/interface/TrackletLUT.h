@@ -125,6 +125,13 @@ namespace trklet {
     double minIgnoreSentinel(std::initializer_list<double> values, double sentinel = -999.) const;
     double maxIgnoreSentinel(std::initializer_list<double> values, double sentinel = -999.) const;
 
+    bool getRinvRange(const std::vector<double>& gvals,
+                      double tmin,
+                      double tmax,
+                      double rinvcut,
+                      double& lo,
+                      double& hi) const;
+                    
     void initPairPhiBendWindow(unsigned int iSeed,
                                unsigned int layerdisk_middle,
                                unsigned int layerdisk_outer,

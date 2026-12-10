@@ -1472,6 +1472,35 @@ int TrackletLUT::getVMRLookup(
   }
 }
 
+
+
+// Builds the "inner from pair" LUT used by TrackletProcessorDisplaced.
+// For a given middle stub r/z values and a given outer-stub r/z bin, it returns the r/z window
+// in the inner layer where the third stub of the triplet is expected.
+// Compared to the innerThirdTable_ (which only uses the middle stub), knowing the outer stub
+// fixes the slope of the track in r-z, so the inner window is narrower.
+// Table layout:
+//   index = (mzbin << (rbits_middle + nbits_outer)) + (mrbin << nbits_outer) + outbin
+//   with nbits_outer = nbitsrzbin_out + NFINERZBITS
+//   -> loops below are ordered mzbin (slowest), mrbin, outbin (fastest).
+//
+// Middle stub axes: the same (z, r) grid as the other VMR tables (vmrlutzbits / vmrlutrbits),
+//   i.e. the indexz / indexr computed from the middle stub in the TPD.
+//   - middle stub in layer: z in [-zlength, zlength], r in rmean +- drmax.
+//   - middle stub in disk : r in [0, rmaxdisk], z in zmean +- dzmax; for 2S modules the r index is the
+//     ring/module-half index, so the tabulated ring radii are used instead, as in initVMRTable.
+//
+// Outer stub axis: a 1D coordinate at the "coarse+fine" VM-bin resolution that is
+//   available at the call site (irz_out = start_out*8 + fine bin, from innerTable_), NOT the
+//   fine vmrlutzbits/vmrlutrbits grid:
+//   - outer stub in layer: z is the binned coordinate, range [-zlength, zlength]
+//   - outer stub in disk : r is the binned coordinate, range [rmindiskvm, rmaxdiskvm]
+//   The other coordinate is not known from irz_out, so it is taken at the centre of the
+//   layer/disk with its full extent as uncertainty (dr = 2*drmax or dz = 2*dzmax). 
+//
+// The table will be defined by getVMRLookupTriplet() and has the same 
+// encoding as getVMRLookup: first fine bin | next flag | first coarse bin | fine width
+
 void TrackletLUT::initVMRTableTripletCoarse(
     unsigned int layerdisk_middle, unsigned int layerdisk_outer, VMRTableType type, int region, bool combined) {
   unsigned int zbits_middle = settings_.vmrlutzbits(layerdisk_middle);
@@ -1479,11 +1508,10 @@ void TrackletLUT::initVMRTableTripletCoarse(
   unsigned int rbins_middle = (1 << rbits_middle);
   unsigned int zbins_middle = (1 << zbits_middle);
 
-  // Outer stub is addressed at the COARSE resolution actually available at the
+  // Outer stub is addressed at the coarse resolution actually available at the
   // call site in TrackletProcessorDisplaced::execute() -- the same VM-bin scale
   // as "irz_out" (built from the innerTable_ projection), not the fine
-  // vmrlutzbits/vmrlutrbits grid. That's a 1-D coordinate: z for a layer outer,
-  // r for a disk outer.
+  // vmrlutzbits/vmrlutrbits grid. 
   unsigned int nbitsrzbin_out = N_RZBITS;
   bool isD1D2L2 = (layerdisk_middle == LayerDisk::D1 && layerdisk_outer == LayerDisk::D2);
   if (isD1D2L2)
@@ -1512,10 +1540,8 @@ void TrackletLUT::initVMRTableTripletCoarse(
     other_lo = settings_.rmean(layerdisk_outer) - settings_.drmax();
     other_hi = settings_.rmean(layerdisk_outer) + settings_.drmax();
   } else {
-    //     rmin_o = 0;
-    //     rmax_o = settings_.rmaxdisk();
     // irz_out in the TPD comes from innerTable_ -> getVMRLookup (disk branch), whose
-    // NLONGVMBINS^2/2 bins span [rmindiskvm, rmaxdiskvm], not [0, rmaxdisk] (was a bug)
+    // NLONGVMBINS^2/2 bins span [rmindiskvm, rmaxdiskvm], not [0, rmaxdisk]
     rmin_o = settings_.rmindiskvm();
     rmax_o = settings_.rmaxdiskvm();
     other_lo = settings_.zmean(layerdisk_outer - N_LAYER) - settings_.dzmax();
@@ -1572,6 +1598,14 @@ void TrackletLUT::initVMRTableTripletCoarse(
   }
 }
 
+// Inner r/z window from a (middle, outer) stub pair. Only used for triplet seeds.
+// The outer and middle stubs are given as cells (centre +/- half-width in r and z). 
+// For each corner combinations, a straight r-z line through the outer and middle points is extrapolated
+// to the inner layer. The min/max over the corners gives the window, which is converted to VM bins:
+//   - layer: NLONGVMBINS^2 z bins over [-zlength, zlength]
+//   - disk : NLONGVMBINS^2/2 r bins over [rmindiskvm, rmaxdiskvm];
+//            L2L3D1 uses [rmindiskl2overlapvm, rmaxdisk] and adds a z-sign bit
+// The result uses the same encoding as getVMRLookup.
 int TrackletLUT::getVMRLookupTriplet(unsigned int layerdisk_inner,
                                      double z_outer,
                                      double r_outer,
@@ -1582,7 +1616,7 @@ int TrackletLUT::getVMRLookupTriplet(unsigned int layerdisk_inner,
                                      double dz_middle,
                                      double dr_middle,
                                      int iseed) const {
-  double z0cut = settings_.disp_z0cut();  // 27 cm
+  double z0cut = settings_.disp_z0cut();  
 
   double outer_radius_minus = r_outer - 0.5 * dr_outer;
   double outer_radius_plus = r_outer + 0.5 * dr_outer;
@@ -1647,7 +1681,7 @@ int TrackletLUT::getVMRLookupTriplet(unsigned int layerdisk_inner,
     //        and xxx is only 1,2, or 3
     //        should also reject xxx=0 as this means projection is outside range
 
-    int value = zbin1 / 8;  //right shift by 3 (what about sign)
+    int value = zbin1 / 8;  //right shift by 3 
     value *= 2;
     if (zbin2 / 8 - zbin1 / 8 > 0)
       value += 1;
@@ -1763,21 +1797,22 @@ int TrackletLUT::getVMRLookupTriplet(unsigned int layerdisk_inner,
   }
 }
 
+// Straight-line r-z extrapolation of a (middle, outer) stub pair to the inner layer radius.
+// The line through (r_outer, z_outer) and (r_middle, z_middle) is extended back to r = 0 to get z0.
+// If |z0| > disp_z0cut the pair can't come from the luminous region: return -999
 double TrackletLUT::Calc_proj_z_from_pair(
     double r_inner, double r_outer, double z_outer, double r_middle, double z_middle) const {
   double slope = (z_middle - z_outer) / (r_middle - r_outer);
   double z0 = z_middle - r_middle * slope;  // traj's z value at r = 0
   // Constrain the extrapolated z0 to the allowed luminous region
-  if (abs(z0) > settings_.disp_z0cut())
+  if (std::abs(z0) > settings_.disp_z0cut())
     return -999.;
 
-  // Recompute the projected z at r_inner using z0
-  // and the outer point, so the returned value is consistent with the
-  // constrained line rather than the original unconstrained fit.
   double z_inner = z0 + r_inner * slope;
   return z_inner;
 }
 
+// Straight-line r-z extrapolation of a (middle, outer) stub pair to the inner disk z.
 double TrackletLUT::Calc_proj_r_from_pair(
     double z_inner, double r_outer, double z_outer, double r_middle, double z_middle) const {
   double r_inner = (z_inner - z_outer) * (r_middle - r_outer) / (z_middle - z_outer) + r_outer;
@@ -1833,6 +1868,8 @@ void TrackletLUT::initPairPhiBendWindow(unsigned int iSeed,
     layer_radius[i] = settings_.rmean(layer_id);
     pitch[i] = (layer_radius[i] < settings_.rcrit()) ? settings_.stripPitch(true) : settings_.stripPitch(false);
     bool isOrig = (i == 0);  // middle stub is "orig", as in initTPlut
+    // bend window for each encoded bend value: either computed from the sensor modules
+    // in the tan(theta) range, or taken from the static Settings tables
     if (settings_.useCalcBendCuts) {
       std::vector<const trackerDTC::SensorModule*> sm = getSensorModules(layer_id, isPS, true, tan_range);
       bend_cuts[i] = getBendCut(layer_id, sm, isPS, settings_.bendcutTE(iSeed, isOrig));
@@ -1849,12 +1886,12 @@ void TrackletLUT::initPairPhiBendWindow(unsigned int iSeed,
     return a + d0 * d0 * rinv / (2. * r) - d0 * r * rinv * rinv / 2. + a * a * a / 6.;
   };
   // expected bend at radius r: local curvature rinv_eff = -2 dphi/dr (same convention as initTPlut)
-  constexpr double eps = 0.01;  // cm
   auto bend_at = [&](int i, double rinv, double d0) {
     double r = layer_radius[i];
-    double rinv_eff = -(phi_of_r(r + eps, rinv, d0) - phi_of_r(r - eps, rinv, d0)) / eps;
+    double rinv_eff = rinv + 2.0 * d0 / (r * r);
     return bendstrip(r, rinv_eff, pitch[i], settings_.sensorSpacing2S());
   };
+  // phi differences wrt the middle stub, as measured in the TEU (phi0 cancels)
   auto dphiout = [&](double rinv, double d0) {
     return phi_of_r(layer_radius[1], rinv, d0) - phi_of_r(layer_radius[0], rinv, d0);
   };
@@ -1862,88 +1899,91 @@ void TrackletLUT::initPairPhiBendWindow(unsigned int iSeed,
     return phi_of_r(layer_radius[2], rinv, d0) - phi_of_r(layer_radius[0], rinv, d0);
   };
 
-  const double rinvcut = settings_.rinvmaxDisplaced();
-
   // given a deltaPhi value and a d0 value, gives sub-interval of allowed rinv values within [-rinvcut, rinvcut] range
-  // works as the function g(rinv) is monotonic
-  auto subinterval = [&](auto g, double t0, double t1, double& lo, double& hi) -> bool {
-    double a = -rinvcut, b = rinvcut;
-    double ga = g(a), gb = g(b);
-    bool inc = gb >= ga;
-    double gmin = std::min(ga, gb), gmax = std::max(ga, gb);
-    if (t1 < gmin || t0 > gmax)
-      return false;
-    auto solve = [&](double t) {
-      double x0 = a, x1 = b;
-      for (int it = 0; it < 50; it++) {
-        double xm = 0.5 * (x0 + x1);
-        if ((g(xm) < t) == inc)
-          x0 = xm;
-        else
-          x1 = xm;
-      }
-      return 0.5 * (x0 + x1);
-    };
-    double xa = (t0 <= gmin) ? (inc ? a : b) : solve(t0);
-    double xb = (t1 >= gmax) ? (inc ? b : a) : solve(t1);
-    lo = std::min(xa, xb);
-    hi = std::max(xa, xb);
-    return true;
-  };
+  // TEU only sees encoded values of idphi_out and middle/outer/inner bends, so:
+  //  first: for each possible encoded value of each measurement, find which tracks (rinv, d0) agree with it
+  //  second: for each combination (idphi_out, middle_bend, outer_bend), keep the tracks that agree with all three,
+  //          and store window from those tracks land on the inner layer (dphi_in window + allowed inner bends).
+  // Returns false if no rinv value is compatible.
+  const double rinvcut = settings_.rinvmaxDisplaced();
+  constexpr int nrinvscan = 1001; // number of rinv scan points in [-rinvcut, rinvcut] 
+  constexpr int nd0 = 101; // number of d0 scan points in [-d0max, d0max] 
+  const double deltaphi = 1.5; // tolerance on dphi, in fine-phi bins (as in initTPlut)
+  const int nout = 1 << nbitsfinephiouterdiff;  // number of idphi_out codes
+  const int halfin = 1 << (nbitsfinephiinnerdiff - 1); // offset to store signed dphi_in as unsigned
+  const int nb_mid = nbendbits[0], nb_out = nbendbits[1], nb_inn = nbendbits[2];
 
-  constexpr int nd0 = 101;
-  const double deltaphi = 1.5;
-  const int nout = 1 << nbitsfinephiouterdiff;
-  const int halfin = 1 << (nbitsfinephiinnerdiff - 1);
-  const int nbm = nbendbits[0], nbo = nbendbits[1], nbi = nbendbits[2];
-
-  // precompute the rinv intervals of each single measurement, per d0 (lo > hi means empty)
+  // vectors to hold predicted dphi_out and middle/outer bends vs rinv, for the current d0
+  std::vector<double> gphi(nrinvscan), gbm(nrinvscan), gbo(nrinvscan);
+  
+  // allowed rinv interval [lo, hi] for each encoded value and each d0 ([1, -1] = no allowed rinv):
   auto empty = std::array<double, 2>{{1., -1.}};
   std::vector<std::vector<std::array<double, 2>>> int_phi(nout, std::vector<std::array<double, 2>>(nd0, empty));
-  std::vector<std::vector<std::array<double, 2>>> int_bm(1 << nbm, std::vector<std::array<double, 2>>(nd0, empty));
-  std::vector<std::vector<std::array<double, 2>>> int_bo(1 << nbo, std::vector<std::array<double, 2>>(nd0, empty));
+  std::vector<std::vector<std::array<double, 2>>> int_bm(1 << nb_mid, std::vector<std::array<double, 2>>(nd0, empty));
+  std::vector<std::vector<std::array<double, 2>>> int_bo(1 << nb_out, std::vector<std::array<double, 2>>(nd0, empty));
 
+  // step 1: rinv interval allowed by each single measurement
   for (int id0 = 0; id0 < nd0; id0++) {
     double d0 = -d0max + 2. * d0max * id0 / (nd0 - 1);
+
+    // predictions only depend on (rinv, d0), not on the measured values: compute once per d0
+    for (int irinv = 0; irinv < nrinvscan; irinv++) {
+      double rinv = -rinvcut + 2. * rinvcut * irinv / (nrinvscan - 1);
+      gphi[irinv] = dphiout(rinv, d0);
+      gbm[irinv] = bend_at(0, rinv, d0);
+      gbo[irinv] = bend_at(1, rinv, d0);
+    }
+
+    // idphi_out: stored as two's complement (as in the TEU), so convert back to a signed bin first.
+    // A track agrees if its predicted dphi_out is within this bin +- deltaphi bins.
     for (int iphibin = 0; iphibin < nout; iphibin++) {
       int iphidiff = (iphibin >= nout / 2) ? iphibin - nout : iphibin;
-      double e0 = (iphidiff - deltaphi) * dfinephi, e1 = (iphidiff + deltaphi) * dfinephi;
+      double e0 = (iphidiff - deltaphi) * dfinephi;
+      double e1 = (iphidiff + deltaphi) * dfinephi;
       double lo, hi;
-      if (subinterval([&](double x) { return dphiout(x, d0); }, e0, e1, lo, hi))
+      if (getRinvRange(gphi, e0, e1, rinvcut, lo, hi))
         int_phi[iphibin][id0] = {{lo, hi}};
     }
-    for (int ib = 0; ib < (1 << nbm); ib++) {
-      double mid = bend_cuts[0][ib][0], cut = bend_cuts[0][ib][1] * bendfac;
+    // middle bend: a track agrees if its predicted bend is inside the bend window of this encoded bend
+    for (int ib = 0; ib < (1 << nb_mid); ib++) {
+      double mid = bend_cuts[0][ib][0];
+      double cut = bend_cuts[0][ib][1] * bendfac;
       double lo, hi;
-      if (subinterval([&](double x) { return bend_at(0, x, d0); }, mid - cut, mid + cut, lo, hi))
+      if (getRinvRange(gbm, mid - cut, mid + cut, rinvcut, lo, hi))
         int_bm[ib][id0] = {{lo, hi}};
     }
-    for (int ib = 0; ib < (1 << nbo); ib++) {
-      double mid = bend_cuts[1][ib][0], cut = bend_cuts[1][ib][1] * bendfac;
+    // outer bend: same as middle bend, for the outer layer
+    for (int ib = 0; ib < (1 << nb_out); ib++) {
+      double mid = bend_cuts[1][ib][0];
+      double cut = bend_cuts[1][ib][1] * bendfac;
       double lo, hi;
-      if (subinterval([&](double x) { return bend_at(1, x, d0); }, mid - cut, mid + cut, lo, hi))
+      if (getRinvRange(gbo, mid - cut, mid + cut, rinvcut, lo, hi))
         int_bo[ib][id0] = {{lo, hi}};
     }
   }
 
   table_.clear();
-  table_.reserve(nout << (nbm + nbo));
+  table_.reserve(nout << (nb_mid + nb_out));
 
+  // step 2: create one table entry per (idphi_out, middle bend, outer bend)
+  // for each (idphi_out, middle bend, outer bend) build the inner window
+  // loop order defines the index layout: idphi_out, middle bend, outer bend
   for (int iphibin = 0; iphibin < nout; iphibin++) {
-    for (int bm = 0; bm < (1 << nbm); bm++) {
-      for (int bo = 0; bo < (1 << nbo); bo++) {
+    for (int bm = 0; bm < (1 << nb_mid); bm++) {
+      for (int bo = 0; bo < (1 << nb_out); bo++) {
         double dpimin = 20., dpimax = -20.;
         double bimin = 1e9, bimax = -1e9;
         bool found = false;
 
         for (int id0 = 0; id0 < nd0; id0++) {
           double d0 = -d0max + 2. * d0max * id0 / (nd0 - 1);
+          // rinv compatible with ALL three measurements at this d0 = intersection of the three intervals
           double lo = std::max({int_phi[iphibin][id0][0], int_bm[bm][id0][0], int_bo[bo][id0][0]});
           double hi = std::min({int_phi[iphibin][id0][1], int_bm[bm][id0][1], int_bo[bo][id0][1]});
-          if (lo > hi)
+          if (lo > hi) // empty: no track with this d0 fits the pair
             continue;
           found = true;
-          // dphi_in and inner bend are monotonic in rinv at fixed d0: evaluate at the two ends
+          // where these tracks land on the inner layer: lo, hi give the full range of rinv.
           for (double rinv : {lo, hi}) {
             double dpi = dphiin(rinv, d0);
             double bi = bend_at(2, rinv, d0);
@@ -1959,13 +1999,15 @@ void TrackletLUT::initPairPhiBendWindow(unsigned int iSeed,
           continue;
         }
 
+        // dphi_in window in fine-phi bins: widen by deltaphi and margin, then clip to the signed range
+        // that fits in nbitsfinephiinnerdiff bits
         int ilo = static_cast<int>(std::floor(dpimin / dfinephi - deltaphi)) - margin;
         int ihi = static_cast<int>(std::ceil(dpimax / dfinephi + deltaphi)) + margin;
         ilo = std::max(ilo, -halfin);
         ihi = std::min(ihi, halfin - 1);
 
         int mask = 0;
-        for (int ib = 0; ib < (1 << nbi); ib++) {
+        for (int ib = 0; ib < (1 << nb_inn); ib++) {
           double mid = bend_cuts[2][ib][0], cut = bend_cuts[2][ib][1] * bendfac;
           if (mid + cut >= bimin && mid - cut <= bimax)
             mask |= (1 << ib);
@@ -1981,7 +2023,7 @@ void TrackletLUT::initPairPhiBendWindow(unsigned int iSeed,
   }
 
   positive_ = false;
-  nbits_ = 2 * nbitsfinephiinnerdiff + nbi;
+  nbits_ = 2 * nbitsfinephiinnerdiff + nb_inn;
   char cTP = 'A' + iTP;
 
   name_ = "TP_" + TrackletConfigBuilder::LayerName(layerdisk_inner) +
@@ -1989,6 +2031,36 @@ void TrackletLUT::initPairPhiBendWindow(unsigned int iSeed,
           "_pairphibendwindow.tab";
 
   writeTable();
+}
+
+bool TrackletLUT::getRinvRange(const std::vector<double>& gvals,
+                               double tmin,
+                               double tmax,
+                               double rinvcut,
+                               double& lo,
+                               double& hi) const {
+  // Keep the smallest and largest rinv on the grid for which g(rinv) is inside [tmin, tmax].
+  // The range is widened by one grid step on each side to account for the scan granularity.
+  const int nrinv = gvals.size();
+  const double drinv = 2.0 * rinvcut / (nrinv - 1);
+
+  double rinvmin = 1.0;
+  double rinvmax = -1.0;
+  for (int irinv = 0; irinv < nrinv; irinv++) {
+    double rinv = -rinvcut + irinv * drinv;
+    if (gvals[irinv] >= tmin && gvals[irinv] <= tmax) {
+      if (rinv < rinvmin)
+        rinvmin = rinv;
+      if (rinv > rinvmax)
+        rinvmax = rinv;
+    }
+  }
+  if (rinvmin > rinvmax)
+    return false;
+
+  lo = std::max(rinvmin - drinv, -rinvcut);
+  hi = std::min(rinvmax + drinv, rinvcut);
+  return true;
 }
 
 void TrackletLUT::initPhiCorrTable(unsigned int layerdisk, unsigned int rbits) {
