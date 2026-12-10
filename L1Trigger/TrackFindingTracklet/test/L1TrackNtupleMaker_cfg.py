@@ -1,4 +1,3 @@
-
 ############################################################
 # THIS JOB RUNS THE L1 TRACKING ALGORITHM.
 # (Several alternative algorithms can be specified).
@@ -16,8 +15,7 @@ process = cms.Process("L1TrackNtuple")
 # edit options here
 ############################################################
 
-# D121 MC recommended. D110 MC can only be used if made with CMSSW_20.
-#GEOMETRY = "D110"
+# CMS geometry version
 GEOMETRY = "D121"
 
 # Set L1 tracking algorithm:
@@ -27,7 +25,7 @@ GEOMETRY = "D121"
 # 'HYBRID_SIM' prompt tracklet reco + (NEWKF) Track Processing simulation (4 param fit)
 # 'HYBRID_SIM_DISPLACED' displaced tracklet reco + (NEWKF) Track Processing simulation (5 param fit)
 # (Or legacy algos 'TMTT' or 'TRACKLET').
-L1TRKALGO = 'HYBRID'
+L1TRKALGO = 'HYBRID_NEWKF'
 
 # Write output dataset?
 WRITE_DATA = False
@@ -68,30 +66,23 @@ process.maxEvents = cms.untracked.PSet(input = cms.untracked.int32(100))
 #from MCsamples.Scripts.getCMSdata_cfi import *
 #from MCsamples.Scripts.getCMSlocaldata_cfi import *
 
-if GEOMETRY == "D110":
+if GEOMETRY == "D121":
 
   # Read data from card files (defines getCMSdataFromCards()):
-  #from MCsamples.RelVal_1510_D110.PU200_TTbar_14TeV_cfi import *
+  #from MCsamples.RelVal_2010_D121.PU200_TTbar_14TeV_cfi import *
   #inputMC = getCMSdataFromCards()
 
   # Or read .root files from directory on local computer:
-  #dirName = "$scratchmc/MCsamples1510_D110/RelVal/TTbar/PU0/"
+  #dirName = "$scratchmc/MCsamples2000_D121/RelVal/TTbar/PU200/"
   #inputMC=getCMSlocaldata(dirName)  
 
   # Or read specified dataset (accesses CMS DB, so use this method only occasionally):
-  #dataName="/RelValTTbar_14TeV_TuneCP5/CMSSW_15_1_0_pre5-PU_150X_mcRun4_realistic_v1_RV269_Run4D110_PU-v2/GEN-SIM-DIGI-RAW"
+  #dataName = '/RelValTTbar_14TeV_TuneCP5/CMSSW_15_1_0_pre5-PU_150X_mcRun4_realistic_v1_RV269_Run4D110_PU-v2/GEN-SIM-DIGI-RAW'
   #inputMC=getCMSdata(dataName)
-  
-  # ttbar + 200PU
-  inputMC = ["/store/relval/CMSSW_15_1_0_pre5/RelValTTbar_14TeV_TuneCP5/GEN-SIM-DIGI-RAW/PU_150X_mcRun4_realistic_v1_RV269_Run4D110_PU-v2/2590000/0f0bcfd3-dafe-4dda-8d39-9765f6eae68e.root"]
 
-elif GEOMETRY == "D121":
-
+  # Or read directly from file.
   # ttbar + 200PU
   inputMC = ['/store/relval/CMSSW_20_0_0_pre1/RelValTTbar_14TeV/GEN-SIM-DIGI-RAW/PU_150X_mcRun4_realistic_v1_STD_D121_RegeneratedGS_PU-v1/2590000/0033230b-a131-453a-95c0-fe14d5027d1f.root']
-  
-  # ttbar + 0PU
-  #inputMC = ['/store/relval/CMSSW_20_0_0_pre1/RelValTTbar_14TeV/GEN-SIM-DIGI-RAW/150X_mcRun4_realistic_v1_STD_RegeneratedGS_D121_noPU-v1/2590000/0a33391d-2eb7-45fe-98fe-ca7b70a785c4.root']  
   
 else:
 
@@ -125,19 +116,18 @@ process.TTClusterAssociatorFromPixelDigis.digiSimLinks = cms.InputTag("simSiPixe
 process.TTClusterStub = cms.Path(process.TrackTriggerClustersStubs)
 process.TTClusterStubTruth = cms.Path(process.TrackTriggerAssociatorClustersStubs)
 
-# load more code to associate stubs with mctruth
+# And code to associate stubs with mctruth
 process.load( 'SimTracker.TrackTriggerAssociation.StubAssociator_cff' )
 # load code that analyzes mc truth
 process.load( 'L1Trigger.TrackTrigger.AnalyzerMC_cff' )
-# DTC emulation
-process.load('L1Trigger.TrackerDTC.DTC_cff')
 
-# load code that analyzes DTCStubs
+# DTC emulation & analyzer
+process.load('L1Trigger.TrackerDTC.DTC_cff')
 process.load('L1Trigger.TrackerDTC.Analyzer_cff')
 
 # modify default cuts
 #process.TrackTriggerSetup.FrontEnd.BendCut = 5.0
-#process.TrackTriggerSetup.Hybrid.MinPt = 1.0
+#process.TrackTriggerSetup.Hybrid.MinPt = 3.0
 
 process.dtc = cms.Path(process.StubAssociator + process.AnalyzerMC + process.ProducerDTC + process.AnalyzerDTC)
 
@@ -184,6 +174,13 @@ elif (L1TRKALGO == 'HYBRID_NEWKF' or L1TRKALGO == 'HYBRID_REDUCED'):
     from L1Trigger.TrackFindingTracklet.Customize_cff import *
     if (L1TRKALGO == 'HYBRID_NEWKF'):
         swConfig( process )
+
+        # -- Options to debug z0 resolution
+        # Don't cheat to improve z0 resolution by using TTStubs in place of Tracklet output.
+        # process.TrackFindingTrackletSetup.DR.UseTTStubs = False
+        # After NEWKF's DR, do KF fit with OLDKF instead of NEWKF.
+        # oldKFConfig( process )
+    
     if (L1TRKALGO == 'HYBRID_REDUCED'):
         reducedConfig( process )
     # Needed by L1TrackNtupleMaker
@@ -255,8 +252,10 @@ else:
     print("ERROR: Unknown L1TRKALGO option")
     exit(1)
 
-
+############################################################
 # Define L1 track ntuple maker
+############################################################
+
 from L1Trigger.TrackFindingTracklet.L1TrackNtupleMaker_cfi import *
 process.L1TrackNtuple = L1TrackNtupleMaker.clone(
    L1Tk_nPar = NHELIXPAR, # use 4 or 5-parameter L1 tracking?
@@ -266,12 +265,11 @@ process.L1TrackNtuple = L1TrackNtupleMaker.clone(
 
 process.ana = cms.Path(process.L1TrackNtuple)
 
-
 ############################################################
 # final schedule of what is to be run
 ############################################################
 
-# Run tracking + track associator
+# Run DTC + tracking + track associator
 process.schedule = cms.Schedule(process.dtc,process.TTTracksEmulationWithTruth,process.ana)
 
 # Use this to re-run the cluster+stub making + truth association
@@ -281,7 +279,6 @@ process.schedule = cms.Schedule(process.dtc,process.TTTracksEmulationWithTruth,p
 #process.source.inputCommands.append('drop  *_*TTStub*_*_*')
 #process.schedule = #cms.Schedule(process.TTClusterStub,process.TTClusterStubTruth,process.dtc,process.TTTracksEmulationWithTruth,process.ana)
 
-
 ############################################################
 # write output dataset
 ############################################################
@@ -290,16 +287,24 @@ if (WRITE_DATA):
   process.writeDataset = cms.OutputModule("PoolOutputModule",
       splitLevel = cms.untracked.int32(0),
       eventAutoFlushCompressedSize = cms.untracked.int32(5242880),
-      outputCommands = process.RAWSIMEventContent.outputCommands,
+      outputCommands = cms.untracked.vstring('drop *'),
       fileName = cms.untracked.string('output_dataset.root'), ## ADAPT IT ##
       dataset = cms.untracked.PSet(
           filterName = cms.untracked.string(''),
           dataTier = cms.untracked.string('GEN-SIM')
       )
   )
-  process.writeDataset.outputCommands.append('keep  *TTTrack*_*_*_*')
-  process.writeDataset.outputCommands.append('keep  *TTStub*_*_*_*')
 
+  process.output.outputCommands.append('keep *_*_*Level1TTTracks*_*')
+  process.output.outputCommands.append('keep *_*_*StubAccepted*_*')
+  process.output.outputCommands.append('keep *_*_*ClusterAccepted*_*')
+  process.output.outputCommands.append('keep *_*_*MergedTrackTruth*_*')
+  process.output.outputCommands.append('keep *_genParticles_*_*')
+
+  # Add this if you need to rereconstruct the stubs.
+  #process.output.outputCommands.append('keep Phase2TrackerDigi*_mix_Tracker_*')
+  #process.output.outputCommands.append('keep PixelDigiSimLinked*_simSiPixelDigis_Tracker_*')
+ 
   process.pd = cms.EndPath(process.writeDataset)
   process.schedule.append(process.pd)
 
