@@ -45,7 +45,7 @@ options.parseArguments()
 print(f'~ Cluster ID: {options.cluster}')
 print(f'~ Process ID: {options.process}')
 
-DatasetDatabase = "/home/hep/am2023/tschuh_new_pr_nov_2026/CMSSW_20_1_0_pre1/src/CMSSW_20_1_0_pre1_RelValTTbar_14TeV_v3.txt"
+DatasetDatabase = "/home/hep/am2023/cmssw_20/CMSSW_20_1_0_pre1/src/D121_Files.txt"
 
 try:
     Samples = [get_input_mc_line(DatasetDatabase, options.process)]
@@ -124,7 +124,7 @@ process.source.inputCommands.append('drop  *_*TTTrack*_*_*')
 # Use skipEvents to select particular single events for test vectors
 #process.source.skipEvents = cms.untracked.uint32(11)
 
-process.TFileService = cms.Service("TFileService", fileName = cms.string('/vols/cms/am2023/HYBRID_NEWKF_PROMPT_TQ_TEST/L1TrkNtuple' + str(options.process) + '.root'), closeFileFast = cms.untracked.bool(True))
+process.TFileService = cms.Service("TFileService", fileName = cms.string('/vols/cms/am2023/HYBRID_NEWKF_EXTENDED/L1TrkNtuple' + str(options.process) + '.root'), closeFileFast = cms.untracked.bool(True))
 process.Timing = cms.Service("Timing", summaryOnly = cms.untracked.bool(True))
 
 ############################################################
