@@ -7,7 +7,11 @@ from L1Trigger.TrackFindingTracklet.Producer_cfi import TrackFindingTrackletProd
 from L1Trigger.TrackFindingTracklet.Setup_cfi import TrackFindingTracklet_params
 from SimTracker.TrackTriggerAssociation.StubAssociator_cfi import StubAssociator_params
 
-AnalyzerTQ = cms.EDAnalyzer( 'trklet::AnalyzerTQ', TrackFindingTrackletAnalyzer_params, TrackFindingTrackletProducer_params, StubAssociator_params )
+AnalyzerTQ = cms.EDAnalyzer( 'trklet::AnalyzerTQ', TrackFindingTrackletAnalyzer_params, TrackFindingTrackletProducer_params, StubAssociator_params,
+    TrainingMode = cms.bool(False), EvaluationMode = cms.bool(False),
+    L1TrackInputTag = cms.InputTag("ProducerTFP", "TTTrackAccepted"),
+    MCTruthTrackInputTag = cms.InputTag("TTTrackAssociatorFromPixelDigis", "TTTrackAccepted"),
+)
 AnalyzerTB = cms.EDAnalyzer( 'trklet::AnalyzerTB', TrackFindingTrackletAnalyzer_params, TrackFindingTrackletProducer_params, StubAssociator_params )
 
 AnalyzerStream  = cms.EDAnalyzer( 'tt::AnalyzerStreamTrack',  TrackFindingTrackletAnalyzer_params, TrackFindingTrackletProducer_params, StubAssociator_params )
