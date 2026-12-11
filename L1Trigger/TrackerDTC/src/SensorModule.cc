@@ -43,7 +43,7 @@ namespace trackerDTC {
     const LocalVector lbfield = plane.toLocal(setup->magneticField()->inTesla(pos0));
     const LocalVector driftDirection(-lorentzAngle * lbfield.y(), lorentzAngle * lbfield.x(), 1.);
     const double thickness = geomDetUnit->specificSurface().bounds().thickness();
-    dX_ = (driftDirection * thickness).x();
+    dxLorentz_ = (driftDirection * thickness).x();
     // detector region [0-8]
     const int region = dtcId_ / setup->regNumDTC();
     // module radius in cm
@@ -102,7 +102,7 @@ namespace trackerDTC {
     // Same correction needed for bend.
     signBend_ = signCol_;
     // apply lorentz drift correction
-    phi_ -= std::pow(-1, signRow_) * dX_ / pos0.perp();
+    phi_ -= std::pow(-1, signRow_) * dxLorentz_ / pos0.perp();
     // determing sensor type
     if (barrel_ && psModule_)
       type_ = BarrelPS;
