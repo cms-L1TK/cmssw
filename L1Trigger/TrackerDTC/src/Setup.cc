@@ -290,22 +290,24 @@ namespace trackerDTC {
     return region * config_.regNumDTC + side * config_.sysNumATCASlot + slot;
   }
 
-  // returns global TTStub position
+  // returns global TTStub position including Lorentz shift
   GlobalPoint Setup::stubPosTT(const TTStubRef& ttStubRef) const {
     const DetId detId = ttStubRef->getDetId() + 1;
     const PixelGeomDetUnit* geomDetUnit = dynamic_cast<const PixelGeomDetUnit*>(trackerGeometry_->idToDetUnit(detId));
     const PixelTopology& pixelTopology = geomDetUnit->specificTopology();
     const Plane& plane = geomDetUnit->surface();
-    const SensorModule* sm = sensorModule(detId);
     const std::vector<int>& rows = ttStubRef->clusterRef(0)->getRows();
     const std::vector<int>& cols = ttStubRef->clusterRef(0)->getCols();
     const double col = *std::min_element(cols.begin(), cols.end()) + .5;
-    const double row = (rows.front() + rows.back()) / 2. + .5 - sm->dX();
+    const double row = (rows.front() + rows.back()) / 2. + .5;
     const MeasurementPoint fe(row, col);
-    return plane.toGlobal(pixelTopology.localPosition(fe));
+    const LocalPoint lp = pixelTopology.localPosition(fe);
+    const SensorModule* sm = sensorModule(detId);
+    const Local3DPoint l3d(lp.x() - sm->dxLorentz(), lp.y(), lp.z());
+    return plane.toGlobal(l3d);
   }
 
-  // returns bit accurate position of a stub from a given tfp region [0-8]
+  // returns bit accurate position of a stub from a given tfp region [0-8] including Lorentz shift
   GlobalPoint Setup::stubPosDTC(const tt::FrameStub& frame, int region) const {
     if (frame.first.isNull())
       return GlobalPoint();
