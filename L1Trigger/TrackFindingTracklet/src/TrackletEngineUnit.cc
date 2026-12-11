@@ -18,6 +18,8 @@ TrackletEngineUnit::TrackletEngineUnit(const Settings* const settings,
     : settings_(settings),
       nearfull_(false),
       idle_(true),
+      idlelast_(true),
+      initlast_(false),
       pttableinnernew_(pttableinnernew),
       pttableouternew_(pttableouternew),
       goodpair_(false),
@@ -37,19 +39,21 @@ void TrackletEngineUnit::init(const TEData& tedata) {
   nreg_ = 0;
   istub_ = 0;
   idle_ = false;
+  initlast_ = true;
   assert(!tedata_.regions_.empty());
   std::tie(next_, ireg_, nstub_) = tedata_.regions_[0];
 }
 
 void TrackletEngineUnit::reset() {
   idle_ = true;
+  initlast_ = false;
   goodpair_ = false;
   goodpair__ = false;
   candpairs_.reset();
 }
 
-void TrackletEngineUnit::step(bool, int, int) {
-  if (goodpair__) {
+void TrackletEngineUnit::step(bool print, int istep, int) {
+  if (goodpair__ && istep < (int)settings_->maxStep("TP") + 4) {
     candpairs_.store(candpair__);
   }
 
@@ -57,6 +61,8 @@ void TrackletEngineUnit::step(bool, int, int) {
   candpair__ = candpair_;
 
   goodpair_ = false;
+
+  idlelast_ = idle_;
 
   if (idle_ || nearfull_) {
     return;
@@ -70,6 +76,10 @@ void TrackletEngineUnit::step(bool, int, int) {
 
   const VMStubTE& outervmstub = outervmstubs_->getVMStubTEBinned(ireg_ * nbins + ibin, istub_);
   int rzbin = (outervmstub.vmbits().value() & (nbins - 1));
+
+  if (print) {
+    std::cout << "istep = " << istep << " Reading VMStub: " << hexFormat(outervmstub.str()) << std::endl;
+  }
 
   FPGAWord iphiouterbin = outervmstub.finephi();
 
@@ -115,6 +125,10 @@ void TrackletEngineUnit::step(bool, int, int) {
                                      << settings_->benddecode(outerbend.value(), layerdisk2_, outervmstub.isPSmodule());
       }
     } else {
+      if (print) {
+	std::cout << "Inner Outer: " << tedata_.stub_->allStubIndex().value() << " "
+		  << outervmstub.stub()->allStubIndex().value() << std::endl;
+      }
       candpair_ = pair<const Stub*, const Stub*>(tedata_.stub_, outervmstub.stub());
       goodpair_ = true;
     }
