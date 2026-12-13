@@ -53,6 +53,8 @@
 #include "Geometry/TrackerGeometryBuilder/interface/PixelTopologyBuilder.h"
 #include "Geometry/Records/interface/StackedTrackerGeometryRecord.h"
 
+#include "CondFormats/BeamSpotObjects/interface/BeamSpotObjects.h"
+
 ////////////////
 // PHYSICS TOOLS
 #include "L1Trigger/TrackFindingTracklet/interface/Setup.h"
@@ -133,8 +135,8 @@ private:
   edm::InputTag TrackingVertexInputTag;
   edm::InputTag GenJetInputTag;
 
-  edm::EDGetTokenT<edmNew::DetSetVector<TTCluster<Ref_Phase2TrackerDigi_>>> ttClusterToken_;
-  edm::EDGetTokenT<edmNew::DetSetVector<TTStub<Ref_Phase2TrackerDigi_>>> ttStubToken_;
+  edm::EDGetTokenT<TTClusterDetSetVec> ttClusterToken_;
+  edm::EDGetTokenT<TTStubDetSetVec> ttStubToken_;
   edm::EDGetTokenT<TTClusterAssociationMap<Ref_Phase2TrackerDigi_>> ttClusterMCTruthToken_;
   edm::EDGetTokenT<TTStubAssociationMap<Ref_Phase2TrackerDigi_>> ttStubMCTruthToken_;
 
@@ -349,7 +351,7 @@ L1TrackNtupleMaker::L1TrackNtupleMaker(edm::ParameterSet const& iConfig) : confi
 
   ttTrackToken_ = consumes<std::vector<TTTrack<Ref_Phase2TrackerDigi_>>>(L1TrackInputTag);
   ttTrackMCTruthToken_ = consumes<TTTrackAssociationMap<Ref_Phase2TrackerDigi_>>(MCTruthTrackInputTag);
-  ttStubToken_ = consumes<edmNew::DetSetVector<TTStub<Ref_Phase2TrackerDigi_>>>(L1StubInputTag);
+  ttStubToken_ = consumes<TTStubDetSetVec>(L1StubInputTag);
   ttClusterMCTruthToken_ = consumes<TTClusterAssociationMap<Ref_Phase2TrackerDigi_>>(MCTruthClusterInputTag);
   ttStubMCTruthToken_ = consumes<TTStubAssociationMap<Ref_Phase2TrackerDigi_>>(MCTruthStubInputTag);
 
@@ -984,7 +986,7 @@ void L1TrackNtupleMaker::analyze(const edm::Event& iEvent, const edm::EventSetup
   iEvent.getByToken(ttTrackToken_, TTTrackHandle);
 
   // L1 stubs
-  edm::Handle<edmNew::DetSetVector<TTStub<Ref_Phase2TrackerDigi_>>> TTStubHandle;
+  edm::Handle<TTStubDetSetVec> TTStubHandle;
   if (SaveStubs)
     iEvent.getByToken(ttStubToken_, TTStubHandle);
 
@@ -1028,7 +1030,10 @@ void L1TrackNtupleMaker::analyze(const edm::Event& iEvent, const edm::EventSetup
   const float cLight = CLHEP::c_light / 1.0E5;
   const float convertRtoPt = cLight * b_field;
 
-  // ----------------------------------------------------------------------------------------------
+  // Reco beam spot
+  const GlobalPoint bs(setup->beamSpot()->x(), setup->beamSpot()->y(), setup->beamSpot()->z());
+
+  //----------------------------------------------------------------------------------------------
   // loop over L1 stubs
   // ----------------------------------------------------------------------------------------------
 
@@ -1053,8 +1058,7 @@ void L1TrackNtupleMaker::analyze(const edm::Event& iEvent, const edm::EventSetup
 
       // loop over stubs
       for (auto stubIter = stubs.begin(); stubIter != stubs.end(); ++stubIter) {
-        edm::Ref<edmNew::DetSetVector<TTStub<Ref_Phase2TrackerDigi_>>, TTStub<Ref_Phase2TrackerDigi_>> tempStubPtr =
-            edmNew::makeRefTo(TTStubHandle, stubIter);
+        TTStubRef tempStubPtr = edmNew::makeRefTo(TTStubHandle, stubIter);
 
         int isBarrel = 0;
         int layer = -999999;
@@ -1078,9 +1082,7 @@ void L1TrackNtupleMaker::analyze(const edm::Event& iEvent, const edm::EventSetup
         if (isBarrel == 1 && (tiltType == Phase2Tracker::tiltedZminus || tiltType == Phase2Tracker::tiltedZplus))
           isTiltedBarrel = 1;
 
-        MeasurementPoint coords = tempStubPtr->clusterRef(0)->findAverageLocalCoordinatesCentered();
-        LocalPoint clustlp = topol->localPosition(coords);
-        GlobalPoint posStub = theGeomDet->surface().toGlobal(clustlp);
+        GlobalPoint posStub = setup->stubPosTT(tempStubPtr);
 
         double tmp_stub_x = posStub.x();
         double tmp_stub_y = posStub.y();
@@ -1222,6 +1224,7 @@ void L1TrackNtupleMaker::analyze(const edm::Event& iEvent, const edm::EventSetup
       float tmp_trk_eta = iterL1Track->eta();
       float tmp_trk_phi = iterL1Track->phi();
       float tmp_trk_z0 = iterL1Track->z0();  //cm
+      float tmp_trk_d0 = iterL1Track->d0();
       float tmp_trk_tanL = iterL1Track->tanL();
       float tmp_trk_zT = iterL1Track->z0() + setup->regChosenRofZ() * iterL1Track->tanL();
       int tmp_trk_charge = (int)TMath::Sign(1, iterL1Track->rInv());
@@ -1260,13 +1263,6 @@ void L1TrackNtupleMaker::analyze(const edm::Event& iEvent, const edm::EventSetup
       int tmp_trk_nLoststub_V1_hitpattern = hph.numMissingInterior1();
       int tmp_trk_nLoststub_V2_hitpattern = hph.numMissingInterior2();
 
-      float tmp_trk_d0 = -999;
-      if (L1Tk_nPar == 5) {
-        float tmp_trk_x0 = iterL1Track->POCA().x();
-        float tmp_trk_y0 = iterL1Track->POCA().y();
-        tmp_trk_d0 = tmp_trk_x0 * sin(tmp_trk_phi) - tmp_trk_y0 * cos(tmp_trk_phi);
-      }
-
       float tmp_trk_chi2 = iterL1Track->chi2();
       float tmp_trk_chi2rphi = iterL1Track->chi2XY();
       float tmp_trk_chi2rz = iterL1Track->chi2Z();
@@ -1282,8 +1278,7 @@ void L1TrackNtupleMaker::analyze(const edm::Event& iEvent, const edm::EventSetup
                                   tmp_trk_chi2rphi_beamCon,
                                   tmp_trk_chi2rphi_dof_beamCon);
 
-      std::vector<edm::Ref<edmNew::DetSetVector<TTStub<Ref_Phase2TrackerDigi_>>, TTStub<Ref_Phase2TrackerDigi_>>>
-          stubRefs = iterL1Track->getStubRefs();
+      std::vector<TTStubRef> stubRefs = iterL1Track->getStubRefs();
       int tmp_trk_nstub = (int)stubRefs.size();
       float tmp_trk_chi2_dof = iterL1Track->chi2Red();
       float tmp_trk_chi2rphi_dof = iterL1Track->chi2XYRed();
@@ -1500,12 +1495,12 @@ void L1TrackNtupleMaker::analyze(const edm::Event& iEvent, const edm::EventSetup
         tmp_matchtp_lz = tmp_matchtp_vz;
 
         // ----------------------------------------------------------------------------------------------
-        // get d0/z0 propagated back to the IP
+        // get d0/z0 propagated back to the beamline
 
         float tmp_matchtp_t = my_tp->tanl();
 
-        float delx = -tmp_matchtp_vx;
-        float dely = -tmp_matchtp_vy;
+        float delx = bs.x() - tmp_matchtp_vx;
+        float dely = bs.y() - tmp_matchtp_vy;
 
         float r2_inv = my_tp->charge() * convertRtoPt / tmp_matchtp_pt / 2.0;
 
@@ -1612,8 +1607,8 @@ void L1TrackNtupleMaker::analyze(const edm::Event& iEvent, const edm::EventSetup
     // ----------------------------------------------------------------------------------------------
     // get d0/z0 accurately propagated back to the IP, rather than using approx from iterTP->d0() or z0().
 
-    float delx = -tmp_tp_vx;
-    float dely = -tmp_tp_vy;
+    float delx = bs.x() - tmp_tp_vx;
+    float dely = bs.y() - tmp_tp_vy;
 
     float r2_inv = tmp_tp_charge * convertRtoPt / tmp_tp_pt / 2.0;
 
@@ -1657,8 +1652,7 @@ void L1TrackNtupleMaker::analyze(const edm::Event& iEvent, const edm::EventSetup
       continue;
     }
 
-    std::vector<edm::Ref<edmNew::DetSetVector<TTStub<Ref_Phase2TrackerDigi_>>, TTStub<Ref_Phase2TrackerDigi_>>>
-        theStubRefs = MCTruthTTStubHandle->findTTStubRefs(tp_ptr);
+    std::vector<TTStubRef> theStubRefs = MCTruthTTStubHandle->findTTStubRefs(tp_ptr);
     int nStubTP = (int)theStubRefs.size();
 
     // how many layers/disks have stubs?
@@ -1772,8 +1766,7 @@ void L1TrackNtupleMaker::analyze(const edm::Event& iEvent, const edm::EventSetup
         // + have >= L1Tk_minNStub stubs for it to be a valid match (only relevant is your track collection
         // e.g. stores 3-stub tracks but at plot level you require >= 4 stubs (--> tracklet case)
 
-        std::vector<edm::Ref<edmNew::DetSetVector<TTStub<Ref_Phase2TrackerDigi_>>, TTStub<Ref_Phase2TrackerDigi_>>>
-            stubRefs = matchedTracks.at(it)->getStubRefs();
+        std::vector<TTStubRef> stubRefs = matchedTracks.at(it)->getStubRefs();
         int tmp_trk_nstub = stubRefs.size();
 
         if (tmp_trk_nstub < L1Tk_minNStub)
@@ -1843,12 +1836,7 @@ void L1TrackNtupleMaker::analyze(const edm::Event& iEvent, const edm::EventSetup
       tmp_matchtrk_eta = matchedTracks.at(i_track)->eta();
       tmp_matchtrk_phi = matchedTracks.at(i_track)->phi();
       tmp_matchtrk_z0 = matchedTracks.at(i_track)->z0();
-
-      if (L1Tk_nPar == 5) {
-        float tmp_matchtrk_x0 = matchedTracks.at(i_track)->POCA().x();
-        float tmp_matchtrk_y0 = matchedTracks.at(i_track)->POCA().y();
-        tmp_matchtrk_d0 = tmp_matchtrk_x0 * sin(tmp_matchtrk_phi) - tmp_matchtrk_y0 * cos(tmp_matchtrk_phi);
-      }
+      tmp_matchtrk_d0 = matchedTracks.at(i_track)->d0();
 
       tmp_matchtrk_chi2 = matchedTracks.at(i_track)->chi2();
       tmp_matchtrk_chi2rphi = matchedTracks.at(i_track)->chi2XY();
@@ -1858,8 +1846,7 @@ void L1TrackNtupleMaker::analyze(const edm::Event& iEvent, const edm::EventSetup
       tmp_matchtrk_nstub = (int)matchedTracks.at(i_track)->getStubRefs().size();
 
       // PS stubs
-      std::vector<edm::Ref<edmNew::DetSetVector<TTStub<Ref_Phase2TrackerDigi_>>, TTStub<Ref_Phase2TrackerDigi_>>>
-          stubRefs_i = matchedTracks.at(i_track)->getStubRefs();
+      std::vector<TTStubRef> stubRefs_i = matchedTracks.at(i_track)->getStubRefs();
 
       tmp_matchtrk_nPS = 0;
       for (int is = 0; is < tmp_matchtrk_nstub; is++) {
@@ -1890,8 +1877,7 @@ void L1TrackNtupleMaker::analyze(const edm::Event& iEvent, const edm::EventSetup
       tmp_matchtrk_dhits = 0;
       tmp_matchtrk_lhits = 0;
 
-      std::vector<edm::Ref<edmNew::DetSetVector<TTStub<Ref_Phase2TrackerDigi_>>, TTStub<Ref_Phase2TrackerDigi_>>>
-          stubRefs = matchedTracks.at(i_track)->getStubRefs();
+      std::vector<TTStubRef> stubRefs = matchedTracks.at(i_track)->getStubRefs();
       int tmp_nstub = stubRefs.size();
 
       for (int is = 0; is < tmp_nstub; is++) {
