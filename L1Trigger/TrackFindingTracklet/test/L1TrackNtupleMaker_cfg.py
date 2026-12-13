@@ -50,7 +50,12 @@ process.load('Configuration.Geometry.GeometryExtendedRun4' + GEOMETRY +'_cff')
 process.load('Configuration.StandardSequences.EndOfProcess_cff')
 process.load('Configuration.StandardSequences.FrontierConditions_GlobalTag_cff')
 from Configuration.AlCa.GlobalTag import GlobalTag
+
+# Conditions for standard MC
 process.GlobalTag = GlobalTag(process.GlobalTag, 'auto:phase2_realistic', '')
+# Conditions for MC with displaced beamspot.
+#process.GlobalTag = GlobalTag(process.GlobalTag,'150X_mcRun4_displacedBeamSpot_v1', '')
+
 process.load('Configuration.StandardSequences.EndOfProcess_cff')
 process.load('Configuration.StandardSequences.FrontierConditions_GlobalTag_cff')
 
