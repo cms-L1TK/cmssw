@@ -16,12 +16,14 @@ namespace trackerDTC {
                const TrackerTopology& trackerTopology,
                const MagneticField& magneticField,
                const SiPhase2OuterTrackerLorentzAngle& lorentzAngle,
+               const BeamSpotObjects& beamSpot,
                const TrackerDetToDTCELinkCablingMap& cablingMap,
                const StubAlgorithmOfficial& stubAlgorithm,
                const ConfigTTStubAlgorithm& configTTStubAlgorithm)
       : trackerGeometry_(&trackerGeometry),
         trackerTopology_(&trackerTopology),
         magneticField_(&magneticField),
+        beamSpot_(&beamSpot),
         nTiltedRings_(configTTStubAlgorithm.nTiltedRings),
         config_(config),
         printIDs_(config.printIDs) {
@@ -290,7 +292,7 @@ namespace trackerDTC {
     return region * config_.regNumDTC + side * config_.sysNumATCASlot + slot;
   }
 
-  // returns global TTStub position including Lorentz shift
+  // returns global TTStub position relative to beamline & including Lorentz shift
   GlobalPoint Setup::stubPosTT(const TTStubRef& ttStubRef) const {
     const DetId detId = ttStubRef->getDetId() + 1;
     const PixelGeomDetUnit* geomDetUnit = dynamic_cast<const PixelGeomDetUnit*>(trackerGeometry_->idToDetUnit(detId));
@@ -304,10 +306,13 @@ namespace trackerDTC {
     const LocalPoint lp = pixelTopology.localPosition(fe);
     const SensorModule* sm = sensorModule(detId);
     const Local3DPoint l3d(lp.x() - sm->dxLorentz(), lp.y(), lp.z());
-    return plane.toGlobal(l3d);
+    const GlobalPoint gp = plane.toGlobal(l3d);
+    // centre global coord. system on beam-line (without shifting z).
+    const GlobalPoint bs(this->beamSpot()->x(), this->beamSpot()->y(), this->beamSpot()->z());
+    return GlobalPoint(gp.x() - bs.x(), gp.y() - bs.y(), gp.z());
   }
 
-  // returns bit accurate position of a stub from a given tfp region [0-8] including Lorentz shift
+  // returns bit accurate position of a stub from a given tfp region [0-8] relative to beamline & including Lorentz shift
   GlobalPoint Setup::stubPosDTC(const tt::FrameStub& frame, int region) const {
     if (frame.first.isNull())
       return GlobalPoint();
