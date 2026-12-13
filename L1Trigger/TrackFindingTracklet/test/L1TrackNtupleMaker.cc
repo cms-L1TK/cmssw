@@ -29,14 +29,9 @@
 #include "DataFormats/L1TrackTrigger/interface/TTTrack.h"
 #include "SimDataFormats/TrackingAnalysis/interface/TrackingParticle.h"
 #include "SimDataFormats/TrackingAnalysis/interface/TrackingVertex.h"
-#include "SimDataFormats/TrackingHit/interface/PSimHitContainer.h"
-#include "SimDataFormats/TrackingHit/interface/PSimHit.h"
 #include "SimDataFormats/Associations/interface/TTClusterAssociationMap.h"
 #include "SimDataFormats/Associations/interface/TTStubAssociationMap.h"
 #include "SimDataFormats/Associations/interface/TTTrackAssociationMap.h"
-#include "Geometry/Records/interface/StackedTrackerGeometryRecord.h"
-
-#include "DataFormats/JetReco/interface/GenJetCollection.h"
 #include "DataFormats/JetReco/interface/GenJet.h"
 
 ////////////////////////////
@@ -45,13 +40,10 @@
 #include "MagneticField/Records/interface/IdealMagneticFieldRecord.h"
 #include "Geometry/TrackerGeometryBuilder/interface/TrackerGeometry.h"
 #include "Geometry/Records/interface/TrackerDigiGeometryRecord.h"
-#include "Geometry/CommonTopologies/interface/GeomDetType.h"
 #include "Geometry/CommonTopologies/interface/GeomDet.h"
 
 #include "Geometry/CommonTopologies/interface/PixelGeomDetUnit.h"
-#include "Geometry/CommonTopologies/interface/PixelGeomDetType.h"
 #include "Geometry/TrackerGeometryBuilder/interface/PixelTopologyBuilder.h"
-#include "Geometry/Records/interface/StackedTrackerGeometryRecord.h"
 
 #include "CondFormats/BeamSpotObjects/interface/BeamSpotObjects.h"
 
@@ -67,14 +59,8 @@
 
 ///////////////
 // ROOT HEADERS
-#include <TROOT.h>
-#include <TCanvas.h>
 #include <TTree.h>
-#include <TFile.h>
 #include <TMath.h>
-#include <TF1.h>
-#include <TH2F.h>
-#include <TH1F.h>
 
 //////////////
 // STD HEADERS
