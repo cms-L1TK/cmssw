@@ -138,7 +138,7 @@ namespace trklet {
   DataFormat makeDataFormat<Variable::phi, Process::dr>(const Setup* setup) {
     const DataFormat phi0 = makeDataFormat<Variable::phi0, Process::kf>(setup);
     const DataFormat inv2R = makeDataFormat<Variable::inv2R, Process::kf>(setup);
-    const int width = setup->glWidthPhi();
+    const int width = setup->drWidthPhi();
     const double rangeMin = setup->regRangePhi0();
     const int baseShift = tt::ilog2(rangeMin / phi0.base()) - width;
     const double base = phi0.base() * std::pow(2., baseShift);

@@ -124,6 +124,8 @@ namespace trklet {
       int drNumComparisonModules;
       // min number of shared stubs to identify duplicates
       int drMinIdenticalStubs;
+      // number of Bits used to represent stub phi in rad
+      int drWidthPhi;
       // number of Bits used to represent stub phi uncertainty in rad
       int drWidthDPhi;
       // number of Bits used to represent stub z uncertainty in cm
@@ -427,6 +429,8 @@ namespace trklet {
     int drNumComparisonModules() const { return config_.drNumComparisonModules; }
     // min number of shared stubs to identify duplicates
     int drMinIdenticalStubs() const { return config_.drMinIdenticalStubs; }
+    // number of Bits used to represent stub phi in rad
+    int drWidthPhi() const { return config_.drWidthPhi; }
     // number of Bits used to represent stub phi uncertainty in rad
     int drWidthDPhi() const { return config_.drWidthDPhi; }
     // number of Bits used to represent stub z uncertainty in cm

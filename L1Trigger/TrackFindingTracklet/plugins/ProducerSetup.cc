@@ -95,6 +95,7 @@ namespace trklet {
     config_.drUseTTStubs = pSetDR.getParameter<bool>("UseTTStubs");
     config_.drNumComparisonModules = pSetDR.getParameter<int>("NumComparisonModules");
     config_.drMinIdenticalStubs = pSetDR.getParameter<int>("MinIdenticalStubs");
+    config_.drWidthPhi = pSetDR.getParameter<int>("WidthPhi");
     config_.drWidthDPhi = pSetDR.getParameter<int>("WidthDPhi");
     config_.drWidthDZ = pSetDR.getParameter<int>("WidthDZ");
     config_.drBaseShiftDPhi = pSetDR.getParameter<int>("BaseShiftDPhi");
