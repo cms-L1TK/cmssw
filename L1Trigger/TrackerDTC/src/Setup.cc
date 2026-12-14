@@ -1,4 +1,5 @@
 #include "L1Trigger/TrackerDTC/interface/Setup.h"
+#include "FWCore/Utilities/interface/Exception.h"
 
 #include <vector>
 #include <set>
@@ -54,7 +55,7 @@ namespace trackerDTC {
     encodingsBend2S_ = degradedBend2S_;
     for (std::vector<double>& encoding : encodingsBend2S_)
       encoding.erase(std::unique(encoding.begin(), encoding.end()), encoding.end());
-    // calulcate constants
+    // calculate constants
     const int numFramesPerBX = config_.dtcFreq / config_.sysLhcFreq;
     sysNumFrames_ = numFramesPerBX * config_.regNumTFP - config_.sysNumFramesInfra;
     dtcNumTFP_ = config_.regNumTFP * config_.sysNumOverlap;
@@ -256,8 +257,9 @@ namespace trackerDTC {
           ss << TTBV(sm->offsetZ()).str();
           ss << std::endl;
         }
-        std::fstream fs;
-        fs.open(path, std::fstream::out);
+        std::fstream fs(path, std::fstream::out);
+        if (not fs)
+          throw cms::Exception("FileOpenError") << " " << path;
         fs << ss.rdbuf();
         fs.close();
       }
@@ -270,6 +272,8 @@ namespace trackerDTC {
           ssPS << TTBV(d).str() << std::endl;
       std::fstream fs;
       fs.open(pathPS, std::fstream::out);
+      if (not fs)
+        throw cms::Exception("FileOpenError") << " " << pathPS;
       fs << ssPS.rdbuf();
       fs.close();
       const std::string path2S = config_.printPath + "EncodingBend2S.dat";
@@ -278,6 +282,8 @@ namespace trackerDTC {
         for (double d : encodingsBend2S_[windowSize])
           ss2S << TTBV(d).str() << std::endl;
       fs.open(path2S, std::fstream::out);
+      if (not fs)
+        throw cms::Exception("FileOpenError") << " " << path2S;
       fs << ss2S.rdbuf();
       fs.close();
     }
