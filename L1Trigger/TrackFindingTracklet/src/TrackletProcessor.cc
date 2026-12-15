@@ -263,7 +263,8 @@ void TrackletProcessor::execute(unsigned int iSector, double phimin, double phim
     tebuffernearfull = tedatabuffer.nearfull4();
 
     if (print) {
-      std::cout << "istep = " << istep << " tebuffernearfull: " << tebuffernearfull << " " << tedatabuffer.rptr() << " " << tedatabuffer.wptr() << std::endl;
+      std::cout << "istep = " << istep << " tebuffernearfull: " << tebuffernearfull << " " << tedatabuffer.rptr() << " "
+                << tedatabuffer.wptr() << std::endl;
     }
 
     //
@@ -300,19 +301,19 @@ void TrackletProcessor::execute(unsigned int iSector, double phimin, double phim
 
       bool accept = false;
       if (istep < maxStep_ + 5) {
-	accept = processStubPair(innerFPGAStub, innerStub, outerFPGAStub, outerStub, print);
+        accept = processStubPair(innerFPGAStub, innerStub, outerFPGAStub, outerStub, print);
       }
 
       if (print) {
-	std::cout << "Reading stub pair istep = " << istep << " Inner Outer: " << innerStub->allStubIndex() << " "
-		  << outerStub->allStubIndex() << std::endl;
+        std::cout << "Reading stub pair istep = " << istep << " Inner Outer: " << innerStub->allStubIndex() << " "
+                  << outerStub->allStubIndex() << std::endl;
       }
 
       if (accept) {
         countsel++;
-	if (print) {
-	  std::cout << "Accepting stub pair istep = " << istep << std::endl;
-	}
+        if (print) {
+          std::cout << "Accepting stub pair istep = " << istep << std::endl;
+        }
       }
 
       if (trackletpars_->nTracklets() >= settings_.ntrackletmax()) {
@@ -338,14 +339,14 @@ void TrackletProcessor::execute(unsigned int iSector, double phimin, double phim
       ite++;
       if (teunit.idle() and (not teunit.initlast()) and teunit.idlelast() and (not emptylast)) {
         if (notemptytebuffer) {
-	  if (print) {
-	    std::cout << "istep = " << istep << " Initialzing TEU: " << ite << std::endl;
-	  }
+          if (print) {
+            std::cout << "istep = " << istep << " Initialzing TEU: " << ite << std::endl;
+          }
           teunit.init(std::get<0>(tebuffer_).read());
           notemptytebuffer = false;  //prevent initialzing another TE unit
         }
       } else {
-	teunit.clearinitlast();
+        teunit.clearinitlast();
       }
       teunit.step(print, istep, ite);
     }
@@ -360,7 +361,7 @@ void TrackletProcessor::execute(unsigned int iSector, double phimin, double phim
     if (goodtedata____) {
       tedatabuffer.store(tedata____);
       if (print) {
-	std::cout << "istep = " << istep << " Writing to TEBuffer" << std::endl;
+        std::cout << "istep = " << istep << " Writing to TEBuffer" << std::endl;
       }
     }
 
@@ -409,7 +410,7 @@ void TrackletProcessor::execute(unsigned int iSector, double phimin, double phim
       }
 
       if (print) {
-	std::cout << "istep = " << istep << " lutval = " << lutval << " stub: " << hexFormat(stub->str()) << std::endl; 
+        std::cout << "istep = " << istep << " lutval = " << lutval << " stub: " << hexFormat(stub->str()) << std::endl;
       }
 
       if (lutval != -1) {
@@ -472,9 +473,9 @@ void TrackletProcessor::execute(unsigned int iSector, double phimin, double phim
           }
         }
 
-	if (print) {
-	  std::cout << "istep = " << istep << " mask: " << mask << std::endl;
-	}
+        if (print) {
+          std::cout << "istep = " << istep << " mask: " << mask << std::endl;
+        }
 
         if (!tedata.regions_.empty()) {
           goodtedata = istep < (maxStep_ - 6);

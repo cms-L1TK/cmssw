@@ -126,8 +126,8 @@ void TrackletEngineUnit::step(bool print, int istep, int) {
       }
     } else {
       if (print) {
-	std::cout << "Inner Outer: " << tedata_.stub_->allStubIndex().value() << " "
-		  << outervmstub.stub()->allStubIndex().value() << std::endl;
+        std::cout << "Inner Outer: " << tedata_.stub_->allStubIndex().value() << " "
+                  << outervmstub.stub()->allStubIndex().value() << std::endl;
       }
       candpair_ = pair<const Stub*, const Stub*>(tedata_.stub_, outervmstub.stub());
       goodpair_ = true;
