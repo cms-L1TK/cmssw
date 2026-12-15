@@ -22,7 +22,7 @@ using namespace trklet;
 
 TrackletProcessor::TrackletProcessor(string name, Settings const& settings, Globals* globals)
     : ProcessBase(name, settings, globals),
-      tebuffer_(CircularBuffer<TEData>(5), 0, 0, 0, 0),
+      tebuffer_(CircularBuffer<TEData>(TEBufferAddrWidth), 0, 0, 0, 0),
       pttableinner_(settings),
       pttableouter_(settings),
       useregiontable_(settings),
@@ -241,7 +241,9 @@ void TrackletProcessor::execute(unsigned int iSector, double phimin, double phim
 
   bool tebuffernearfull;
 
-  for (unsigned int istep = 0; istep < maxStep_ + 12; istep++) {
+  constexpr int vhdl_pipeliningsteps = 5;  //depth of VHDL pipeline
+
+  for (unsigned int istep = 0; istep < maxStep_ + vhdl_pipeliningsteps; istep++) {
     // These print statements are not on by default but can be enabled for the
     // comparison with HLS code to track differences.
     if (print) {
@@ -261,11 +263,6 @@ void TrackletProcessor::execute(unsigned int iSector, double phimin, double phim
 
     CircularBuffer<TEData>& tedatabuffer = std::get<0>(tebuffer_);
     tebuffernearfull = tedatabuffer.nearfull4();
-
-    if (print) {
-      std::cout << "istep = " << istep << " tebuffernearfull: " << tebuffernearfull << " " << tedatabuffer.rptr() << " "
-                << tedatabuffer.wptr() << std::endl;
-    }
 
     //
     // First block here checks if there is a teunit with data that should should be used
@@ -300,20 +297,10 @@ void TrackletProcessor::execute(unsigned int iSector, double phimin, double phim
       }
 
       bool accept = false;
-      if (istep < maxStep_ + 5) {
-        accept = processStubPair(innerFPGAStub, innerStub, outerFPGAStub, outerStub, print);
-      }
-
-      if (print) {
-        std::cout << "Reading stub pair istep = " << istep << " Inner Outer: " << innerStub->allStubIndex() << " "
-                  << outerStub->allStubIndex() << std::endl;
-      }
+      accept = processStubPair(innerFPGAStub, innerStub, outerFPGAStub, outerStub, print);
 
       if (accept) {
         countsel++;
-        if (print) {
-          std::cout << "Accepting stub pair istep = " << istep << std::endl;
-        }
       }
 
       if (trackletpars_->nTracklets() >= settings_.ntrackletmax()) {
@@ -339,9 +326,6 @@ void TrackletProcessor::execute(unsigned int iSector, double phimin, double phim
       ite++;
       if (teunit.idle() and (not teunit.initlast()) and teunit.idlelast() and (not emptylast)) {
         if (notemptytebuffer) {
-          if (print) {
-            std::cout << "istep = " << istep << " Initialzing TEU: " << ite << std::endl;
-          }
           teunit.init(std::get<0>(tebuffer_).read());
           notemptytebuffer = false;  //prevent initialzing another TE unit
         }
@@ -360,9 +344,6 @@ void TrackletProcessor::execute(unsigned int iSector, double phimin, double phim
 
     if (goodtedata____) {
       tedatabuffer.store(tedata____);
-      if (print) {
-        std::cout << "istep = " << istep << " Writing to TEBuffer" << std::endl;
-      }
     }
 
     goodtedata = false;
@@ -407,10 +388,6 @@ void TrackletProcessor::execute(unsigned int iSector, double phimin, double phim
         lutval = innerOverlapTable_.lookup((indexz << nbitsrfinebintable_) + indexr);
       } else {
         lutval = innerTable_.lookup((indexz << nbitsrfinebintable_) + indexr);
-      }
-
-      if (print) {
-        std::cout << "istep = " << istep << " lutval = " << lutval << " stub: " << hexFormat(stub->str()) << std::endl;
       }
 
       if (lutval != -1) {
@@ -471,10 +448,6 @@ void TrackletProcessor::execute(unsigned int iSector, double phimin, double phim
               mask = "0" + mask;
             }
           }
-        }
-
-        if (print) {
-          std::cout << "istep = " << istep << " mask: " << mask << std::endl;
         }
 
         if (!tedata.regions_.empty()) {
@@ -718,7 +691,6 @@ void TrackletProcessor::exacttracklet(double r1,
   rinv = 2 * sin(deltaphi) / dist;
 
   if (r1 > r2) {
-    //std::cout << "Flipping rinv" << std::endl;
     rinv = -rinv;
   }
 
@@ -786,15 +758,6 @@ void TrackletProcessor::calcPars(unsigned int idr,
   it_new = (((ideltaz * ia) >> (shift_tmp - 1)) + 1) >> 1;
 
   iz0_new = (iz1 << 1) + ((((it1 * ix6) >> (n_x6_ + n_it1_ - 2)) + 1) >> 1);
-
-  if (print) {
-    std::cout << "=================================" << std::endl;
-    std::cout << "ir1 iz1: " << ir1 << " " << iz1 << std::endl;
-    std::cout << "ir2 iz2: " << ir2 << " " << iz2 << std::endl;
-    std::cout << "ir6 idelta02 : " << ir6 << " " << idelta02 << std::endl;
-    std::cout << "it1 ix6 : " << it1 << " " << ix6 << std::endl;
-    std::cout << "it iz0 : " << it_new << " " << iz0_new << std::endl;
-  }
 }
 
 bool TrackletProcessor::goodTrackPars(bool goodrinv, bool goodz0) {

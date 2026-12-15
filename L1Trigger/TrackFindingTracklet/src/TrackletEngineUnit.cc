@@ -52,7 +52,7 @@ void TrackletEngineUnit::reset() {
   candpairs_.reset();
 }
 
-void TrackletEngineUnit::step(bool print, int istep, int) {
+void TrackletEngineUnit::step(bool, int istep, int) {
   if (goodpair__ && istep < (int)settings_->maxStep("TP") + 4) {
     candpairs_.store(candpair__);
   }
@@ -76,10 +76,6 @@ void TrackletEngineUnit::step(bool print, int istep, int) {
 
   const VMStubTE& outervmstub = outervmstubs_->getVMStubTEBinned(ireg_ * nbins + ibin, istub_);
   int rzbin = (outervmstub.vmbits().value() & (nbins - 1));
-
-  if (print) {
-    std::cout << "istep = " << istep << " Reading VMStub: " << hexFormat(outervmstub.str()) << std::endl;
-  }
 
   FPGAWord iphiouterbin = outervmstub.finephi();
 
@@ -125,10 +121,6 @@ void TrackletEngineUnit::step(bool print, int istep, int) {
                                      << settings_->benddecode(outerbend.value(), layerdisk2_, outervmstub.isPSmodule());
       }
     } else {
-      if (print) {
-        std::cout << "Inner Outer: " << tedata_.stub_->allStubIndex().value() << " "
-                  << outervmstub.stub()->allStubIndex().value() << std::endl;
-      }
       candpair_ = pair<const Stub*, const Stub*>(tedata_.stub_, outervmstub.stub());
       goodpair_ = true;
     }
