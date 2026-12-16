@@ -175,7 +175,7 @@ void TrackletProcessor::addInput(MemoryBase* memory, string input) {
 
     //FIXME should be done once after all inputs are added
     tebuffer_ = tuple<CircularBuffer<TEData>, unsigned int, unsigned int, unsigned int, unsigned int>(
-        CircularBuffer<TEData>(5), 0, 0, 0, innerallstubs_.size());
+        CircularBuffer<TEData>(TEBufferAddrWidth), 0, 0, 0, innerallstubs_.size());
 
     return;
   }
@@ -451,7 +451,8 @@ void TrackletProcessor::execute(unsigned int iSector, double phimin, double phim
         }
 
         if (!tedata.regions_.empty()) {
-          goodtedata = istep < (maxStep_ - 6);
+          constexpr int pipelineOffset = 6;  //VHDL offset in pipeline
+          goodtedata = istep < (maxStep_ - pipelineOffset);
         }
       }
       istub++;

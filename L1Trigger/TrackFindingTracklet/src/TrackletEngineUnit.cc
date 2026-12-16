@@ -53,7 +53,9 @@ void TrackletEngineUnit::reset() {
 }
 
 void TrackletEngineUnit::step(bool, int istep, int) {
-  if (goodpair__ && istep < (int)settings_->maxStep("TP") + 4) {
+  constexpr int vhdlpipelineoffset = 4;
+
+  if (goodpair__ && istep < (int)settings_->maxStep("TP") + vhdlpipelineoffset) {
     candpairs_.store(candpair__);
   }
 
