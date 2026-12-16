@@ -22,7 +22,7 @@ using namespace trklet;
 
 TrackletProcessor::TrackletProcessor(string name, Settings const& settings, Globals* globals)
     : ProcessBase(name, settings, globals),
-      tebuffer_(CircularBuffer<TEData>(3), 0, 0, 0, 0),
+      tebuffer_(CircularBuffer<TEData>(TEBufferAddrWidth), 0, 0, 0, 0),
       pttableinner_(settings),
       pttableouter_(settings),
       useregiontable_(settings),
@@ -171,15 +171,11 @@ void TrackletProcessor::addInput(MemoryBase* memory, string input) {
   if (input == "innerallstubin") {
     auto* tmp = dynamic_cast<AllInnerStubsMemory*>(memory);
     assert(tmp != nullptr);
-    if (innerallstubs_.size() == 2) {  //FIXME this should be done with better logic with reading the input stubs
-      innerallstubs_.insert(innerallstubs_.begin(), tmp);
-    } else {
-      innerallstubs_.push_back(tmp);
-    }
+    innerallstubs_.push_back(tmp);
 
     //FIXME should be done once after all inputs are added
     tebuffer_ = tuple<CircularBuffer<TEData>, unsigned int, unsigned int, unsigned int, unsigned int>(
-        CircularBuffer<TEData>(3), 0, 0, 0, innerallstubs_.size());
+        CircularBuffer<TEData>(TEBufferAddrWidth), 0, 0, 0, innerallstubs_.size());
 
     return;
   }
@@ -193,7 +189,7 @@ void TrackletProcessor::addInput(MemoryBase* memory, string input) {
 }
 
 void TrackletProcessor::execute(unsigned int iSector, double phimin, double phimax) {
-  //bool print = (iSector == 1) && (getName() == "TP_L5L6C");
+  //bool print = getName() == "TP_L5L6B" and iSector == 1;
   bool print = false;
 
   phimin_ = phimin;
@@ -241,9 +237,13 @@ void TrackletProcessor::execute(unsigned int iSector, double phimin, double phim
   bool goodtedata___ = false;
   bool goodtedata____ = false;
 
+  bool emptylast = true;
+
   bool tebuffernearfull;
 
-  for (unsigned int istep = 0; istep < maxStep_; istep++) {
+  constexpr int vhdl_pipeliningsteps = 5;  //depth of VHDL pipeline
+
+  for (unsigned int istep = 0; istep < maxStep_ + vhdl_pipeliningsteps; istep++) {
     // These print statements are not on by default but can be enabled for the
     // comparison with HLS code to track differences.
     if (print) {
@@ -273,7 +273,7 @@ void TrackletProcessor::execute(unsigned int iSector, double phimin, double phim
 
     for (auto& teunit : teunits_) {
       teunit.setNearFull();
-      if (!teunit.empty()) {
+      if ((!teunit.empty()) and teunitptr == nullptr) {
         teunitptr = &teunit;
       }
     }
@@ -296,20 +296,12 @@ void TrackletProcessor::execute(unsigned int iSector, double phimin, double phim
         edm::LogVerbatim("Tracklet") << "TrackletProcessor execute " << getName() << "[" << iSector_ << "]";
       }
 
-      bool accept = processStubPair(innerFPGAStub, innerStub, outerFPGAStub, outerStub, print);
+      bool accept = false;
+      accept = processStubPair(innerFPGAStub, innerStub, outerFPGAStub, outerStub, print);
 
-      /*      
-      if (iSeed_ == Seed::L1L2 || iSeed_ == Seed::L2L3 || iSeed_ == Seed::L3L4 || iSeed_ == Seed::L5L6) {
-        accept = barrelSeeding(innerFPGAStub, innerStub, outerFPGAStub, outerStub, print);
-      } else if (iSeed_ == Seed::D1D2 || iSeed_ == Seed::D3D4) {
-        accept = diskSeeding(innerFPGAStub, innerStub, outerFPGAStub, outerStub, print);
-      } else {
-        accept = overlapSeeding(innerFPGAStub, innerStub, outerFPGAStub, outerStub);
-      }
-      */
-
-      if (accept)
+      if (accept) {
         countsel++;
+      }
 
       if (trackletpars_->nTracklets() >= settings_.ntrackletmax()) {
         edm::LogVerbatim("Tracklet") << "Will break on number of tracklets in " << getName();
@@ -332,22 +324,27 @@ void TrackletProcessor::execute(unsigned int iSector, double phimin, double phim
     int ite = -1;
     for (auto& teunit : teunits_) {
       ite++;
-      if (teunit.idle()) {
+      if (teunit.idle() and (not teunit.initlast()) and teunit.idlelast() and (not emptylast)) {
         if (notemptytebuffer) {
           teunit.init(std::get<0>(tebuffer_).read());
           notemptytebuffer = false;  //prevent initialzing another TE unit
         }
+      } else {
+        teunit.clearinitlast();
       }
       teunit.step(print, istep, ite);
     }
+
+    emptylast = std::get<0>(tebuffer_).empty();
 
     //
     // The third block here checks if we have input stubs to process
     //
     //
 
-    if (goodtedata____)
+    if (goodtedata____) {
       tedatabuffer.store(tedata____);
+    }
 
     goodtedata = false;
 
@@ -454,7 +451,8 @@ void TrackletProcessor::execute(unsigned int iSector, double phimin, double phim
         }
 
         if (!tedata.regions_.empty()) {
-          goodtedata = true;
+          constexpr int pipelineOffset = 6;  //VHDL offset in pipeline
+          goodtedata = istep < (maxStep_ - pipelineOffset);
         }
       }
       istub++;
@@ -694,7 +692,6 @@ void TrackletProcessor::exacttracklet(double r1,
   rinv = 2 * sin(deltaphi) / dist;
 
   if (r1 > r2) {
-    //std::cout << "Flipping rinv" << std::endl;
     rinv = -rinv;
   }
 
@@ -762,15 +759,6 @@ void TrackletProcessor::calcPars(unsigned int idr,
   it_new = (((ideltaz * ia) >> (shift_tmp - 1)) + 1) >> 1;
 
   iz0_new = (iz1 << 1) + ((((it1 * ix6) >> (n_x6_ + n_it1_ - 2)) + 1) >> 1);
-
-  if (print) {
-    std::cout << "=================================" << std::endl;
-    std::cout << "ir1 iz1: " << ir1 << " " << iz1 << std::endl;
-    std::cout << "ir2 iz2: " << ir2 << " " << iz2 << std::endl;
-    std::cout << "ir6 idelta02 : " << ir6 << " " << idelta02 << std::endl;
-    std::cout << "it1 ix6 : " << it1 << " " << ix6 << std::endl;
-    std::cout << "it iz0 : " << it_new << " " << iz0_new << std::endl;
-  }
 }
 
 bool TrackletProcessor::goodTrackPars(bool goodrinv, bool goodz0) {

@@ -34,11 +34,12 @@ namespace trklet {
   constexpr unsigned int N_BENDBITS_PS = 3;  // Number of bend bits for PS modules
   constexpr unsigned int N_BENDBITS_2S = 4;  // Number of bend bits for 2S modules
 
-  constexpr unsigned int NRINVBITS = 5;     //number of bit for rinv in bend match table
-  constexpr unsigned int NFINERZBITS = 3;   //number of bit for r or z within a r/z bin
-  constexpr unsigned int NFINEPHIBITS = 3;  //number of bits for phi within a vm bin
-  constexpr unsigned int N_RZBITS = 3;      //number of bit for the r/z bins
-  constexpr unsigned int N_PHIBITS = 3;     //number of bit for the phi bins
+  constexpr unsigned int NRINVBITS = 5;          //number of bit for rinv in bend match table
+  constexpr unsigned int NFINERZBITS = 3;        //number of bit for r or z within a r/z bin
+  constexpr unsigned int NFINEPHIBITS = 3;       //number of bits for phi within a vm bin
+  constexpr unsigned int N_RZBITS = 3;           //number of bit for the r/z bins
+  constexpr unsigned int N_PHIBITS = 3;          //number of bit for the phi bins
+  constexpr unsigned int TEBufferAddrWidth = 5;  //Address widht for TE Buffer 2^5 elememnts in buffer
 
   constexpr unsigned int N_VMSTUBSMAX = 15;     // maximum number of stubs in VM bin
   constexpr unsigned int N_BITSMEMADDRESS = 7;  // Number of bits for address in memories
