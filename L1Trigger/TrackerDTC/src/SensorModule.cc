@@ -36,16 +36,21 @@ namespace trackerDTC {
     const PixelGeomDetUnit* geomDetUnit = dynamic_cast<const PixelGeomDetUnit*>(trackerGeometry->idToDetUnit(detId));
     const PixelTopology& pixelTopology = geomDetUnit->specificTopology();
     const Plane& plane = geomDetUnit->surface();
-    const GlobalPoint pos0 = GlobalPoint(geomDetUnit->position());
-    const GlobalPoint pos1 =
-        GlobalPoint(trackerGeometry->idToDetUnit(trackerTopology->partnerDetId(detId))->position());
+    GlobalPoint pos0 = GlobalPoint(geomDetUnit->position());
+    GlobalPoint pos1 = GlobalPoint(trackerGeometry->idToDetUnit(trackerTopology->partnerDetId(detId))->position());
     // calc lorentz drift in local x
     const LocalVector lbfield = plane.toLocal(setup->magneticField()->inTesla(pos0));
     const LocalVector driftDirection(-lorentzAngle * lbfield.y(), lorentzAngle * lbfield.x(), 1.);
     const double thickness = geomDetUnit->specificSurface().bounds().thickness();
-    dX_ = (driftDirection * thickness).x();
+    dxLorentz_ = (driftDirection * thickness).x();
     // detector region [0-8]
     const int region = dtcId_ / setup->regNumDTC();
+
+    // centre global coord. system on beam-line (without shifting z).
+    const GlobalPoint bs(setup->beamSpot()->x(), setup->beamSpot()->y(), setup->beamSpot()->z());
+    pos0 = GlobalPoint(pos0.x() - bs.x(), pos0.y() - bs.y(), pos0.z());
+    pos1 = GlobalPoint(pos1.x() - bs.x(), pos1.y() - bs.y(), pos1.z());
+
     // module radius in cm
     r_ = pos0.perp();
     // module phi w.r.t. detector region_ centre in rad
@@ -102,7 +107,7 @@ namespace trackerDTC {
     // Same correction needed for bend.
     signBend_ = signCol_;
     // apply lorentz drift correction
-    phi_ -= std::pow(-1, signRow_) * dX_ / pos0.perp();
+    phi_ -= std::pow(-1, signRow_) * dxLorentz_ / pos0.perp();
     // determing sensor type
     if (barrel_ && psModule_)
       type_ = BarrelPS;

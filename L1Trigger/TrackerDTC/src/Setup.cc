@@ -1,4 +1,5 @@
 #include "L1Trigger/TrackerDTC/interface/Setup.h"
+#include "FWCore/Utilities/interface/Exception.h"
 
 #include <vector>
 #include <set>
@@ -16,12 +17,14 @@ namespace trackerDTC {
                const TrackerTopology& trackerTopology,
                const MagneticField& magneticField,
                const SiPhase2OuterTrackerLorentzAngle& lorentzAngle,
+               const BeamSpotObjects& beamSpot,
                const TrackerDetToDTCELinkCablingMap& cablingMap,
                const StubAlgorithmOfficial& stubAlgorithm,
                const ConfigTTStubAlgorithm& configTTStubAlgorithm)
       : trackerGeometry_(&trackerGeometry),
         trackerTopology_(&trackerTopology),
         magneticField_(&magneticField),
+        beamSpot_(&beamSpot),
         nTiltedRings_(configTTStubAlgorithm.nTiltedRings),
         config_(config),
         printIDs_(config.printIDs) {
@@ -52,7 +55,7 @@ namespace trackerDTC {
     encodingsBend2S_ = degradedBend2S_;
     for (std::vector<double>& encoding : encodingsBend2S_)
       encoding.erase(std::unique(encoding.begin(), encoding.end()), encoding.end());
-    // calulcate constants
+    // calculate constants
     const int numFramesPerBX = config_.dtcFreq / config_.sysLhcFreq;
     sysNumFrames_ = numFramesPerBX * config_.regNumTFP - config_.sysNumFramesInfra;
     dtcNumTFP_ = config_.regNumTFP * config_.sysNumOverlap;
@@ -254,8 +257,9 @@ namespace trackerDTC {
           ss << TTBV(sm->offsetZ()).str();
           ss << std::endl;
         }
-        std::fstream fs;
-        fs.open(path, std::fstream::out);
+        std::fstream fs(path, std::fstream::out);
+        if (not fs)
+          throw cms::Exception("FileOpenError") << " " << path;
         fs << ss.rdbuf();
         fs.close();
       }
@@ -268,6 +272,8 @@ namespace trackerDTC {
           ssPS << TTBV(d).str() << std::endl;
       std::fstream fs;
       fs.open(pathPS, std::fstream::out);
+      if (not fs)
+        throw cms::Exception("FileOpenError") << " " << pathPS;
       fs << ssPS.rdbuf();
       fs.close();
       const std::string path2S = config_.printPath + "EncodingBend2S.dat";
@@ -276,6 +282,8 @@ namespace trackerDTC {
         for (double d : encodingsBend2S_[windowSize])
           ss2S << TTBV(d).str() << std::endl;
       fs.open(path2S, std::fstream::out);
+      if (not fs)
+        throw cms::Exception("FileOpenError") << " " << path2S;
       fs << ss2S.rdbuf();
       fs.close();
     }
@@ -290,22 +298,27 @@ namespace trackerDTC {
     return region * config_.regNumDTC + side * config_.sysNumATCASlot + slot;
   }
 
-  // returns global TTStub position
+  // returns global TTStub position relative to beamline & including Lorentz shift
   GlobalPoint Setup::stubPosTT(const TTStubRef& ttStubRef) const {
     const DetId detId = ttStubRef->getDetId() + 1;
     const PixelGeomDetUnit* geomDetUnit = dynamic_cast<const PixelGeomDetUnit*>(trackerGeometry_->idToDetUnit(detId));
     const PixelTopology& pixelTopology = geomDetUnit->specificTopology();
     const Plane& plane = geomDetUnit->surface();
-    const SensorModule* sm = sensorModule(detId);
     const std::vector<int>& rows = ttStubRef->clusterRef(0)->getRows();
     const std::vector<int>& cols = ttStubRef->clusterRef(0)->getCols();
     const double col = *std::min_element(cols.begin(), cols.end()) + .5;
-    const double row = (rows.front() + rows.back()) / 2. + .5 - sm->dX();
+    const double row = (rows.front() + rows.back()) / 2. + .5;
     const MeasurementPoint fe(row, col);
-    return plane.toGlobal(pixelTopology.localPosition(fe));
+    const LocalPoint lp = pixelTopology.localPosition(fe);
+    const SensorModule* sm = sensorModule(detId);
+    const Local3DPoint l3d(lp.x() - sm->dxLorentz(), lp.y(), lp.z());
+    const GlobalPoint gp = plane.toGlobal(l3d);
+    // centre global coord. system on beam-line (without shifting z).
+    const GlobalPoint bs(this->beamSpot()->x(), this->beamSpot()->y(), this->beamSpot()->z());
+    return GlobalPoint(gp.x() - bs.x(), gp.y() - bs.y(), gp.z());
   }
 
-  // returns bit accurate position of a stub from a given tfp region [0-8]
+  // returns bit accurate position of a stub from a given tfp region [0-8] relative to beamline & including Lorentz shift
   GlobalPoint Setup::stubPosDTC(const tt::FrameStub& frame, int region) const {
     if (frame.first.isNull())
       return GlobalPoint();

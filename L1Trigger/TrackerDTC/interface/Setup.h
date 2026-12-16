@@ -12,7 +12,7 @@
 #include "L1Trigger/TrackTrigger/interface/TTStubAlgorithm_official.h"
 #include "CondFormats/SiPhase2TrackerObjects/interface/TrackerDetToDTCELinkCablingMap.h"
 #include "CondFormats/SiPhase2TrackerObjects/interface/SiPhase2OuterTrackerLorentzAngle.h"
-
+#include "CondFormats/BeamSpotObjects/interface/BeamSpotObjects.h"
 #include "DataFormats/L1TrackTrigger/interface/TTTypes.h"
 #include "L1Trigger/TrackerDTC/interface/SensorModule.h"
 #include "L1Trigger/TrackerDTC/interface/SetupRcd.h"
@@ -224,6 +224,7 @@ namespace trackerDTC {
           const TrackerTopology&,
           const MagneticField&,
           const SiPhase2OuterTrackerLorentzAngle&,
+          const BeamSpotObjects&,
           const TrackerDetToDTCELinkCablingMap&,
           const StubAlgorithmOfficial&,
           const ConfigTTStubAlgorithm&);
@@ -248,6 +249,8 @@ namespace trackerDTC {
     const TrackerTopology* trackerTopology() const { return trackerTopology_; }
     // MagneticField
     const MagneticField* magneticField() const { return magneticField_; }
+    // Reco beam spot
+    const BeamSpotObjects* beamSpot() const { return beamSpot_; }
     // number of tilted layer rings for given layer
     int numTiltedLayerRing(int layer) const { return nTiltedRings_[layer]; }
     // number of rows read out
@@ -496,6 +499,8 @@ namespace trackerDTC {
     const TrackerTopology* trackerTopology_;
     // MagneticField
     const MagneticField* magneticField_;
+    // Reco beam spot
+    const BeamSpotObjects* beamSpot_;
     // number of tilted layer rings per layer
     std::vector<double> nTiltedRings_;
     // Configuration

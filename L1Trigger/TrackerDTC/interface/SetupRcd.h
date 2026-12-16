@@ -8,6 +8,8 @@
 #include "CondFormats/DataRecord/interface/TrackerDetToDTCELinkCablingMapRcd.h"
 #include "MagneticField/Records/interface/IdealMagneticFieldRecord.h"
 #include "CondFormats/DataRecord/interface/SiPhase2OuterTrackerLorentzAngleRcd.h"
+#include "CondFormats/DataRecord/interface/BeamSpotObjectsRcd.h"
+
 #include "L1Trigger/TrackTrigger/interface/TTStubAlgorithmRecord.h"
 
 #include "FWCore/Utilities/interface/mplVector.h"
@@ -18,6 +20,7 @@ namespace trackerDTC {
                            TrackerTopologyRcd,
                            IdealMagneticFieldRecord,
                            SiPhase2OuterTrackerLorentzAngleRcd,
+                           BeamSpotObjectsRcd,
                            TrackerDetToDTCELinkCablingMapRcd,
                            TTStubAlgorithmRecord>
       SetupDepRcds;

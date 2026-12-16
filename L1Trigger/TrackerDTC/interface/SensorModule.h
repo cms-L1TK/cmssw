@@ -89,7 +89,7 @@ namespace trackerDTC {
     // cosinus of module tilt measured w.r.t. beam axis (1=barrel), tk layout measures w.r.t. radial axis
     double cosTilt() const { return cosTilt_; }
     // lorentz drift local x direction
-    double dX() const { return dX_; }
+    double dxLorentz() const { return dxLorentz_; }
     // stub radius offset for barrelPS, barrel2S, used in Hybrid
     double offsetR() const { return offsetR_; }
     // stub z offset for diskPS, disk2S, used in Hybrid
@@ -171,7 +171,7 @@ namespace trackerDTC {
     // cosinus of module tilt measured w.r.t. beam axis (+-1=endcap), tk layout measures w.r.t. radial axis
     double cosTilt_;
     // lorentz drift local x direction
-    double dX_;
+    double dxLorentz_;
     // module type (barrelPS, barrel2S, diskPS, disk2S)
     Type type_;
     // stub radius offset for barrelPS, barrel2S, used in Hybrid

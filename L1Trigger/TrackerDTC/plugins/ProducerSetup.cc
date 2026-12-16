@@ -27,6 +27,7 @@ namespace trackerDTC {
     edm::ESGetToken<TrackerTopology, TrackerTopologyRcd> getTokenTrackerTopology_;
     edm::ESGetToken<MagneticField, IdealMagneticFieldRecord> getTokenMagneticField_;
     edm::ESGetToken<SiPhase2OuterTrackerLorentzAngle, SiPhase2OuterTrackerLorentzAngleRcd> getTokenLorentzAngle_;
+    edm::ESGetToken<BeamSpotObjects, BeamSpotObjectsRcd> getTokenBeamSpot_;
     edm::ESGetToken<TrackerDetToDTCELinkCablingMap, TrackerDetToDTCELinkCablingMapRcd> getTokenCablingMap_;
     edm::ESGetToken<StubAlgorithm, TTStubAlgorithmRecord> getTokenTTStubAlgorithm_;
     Setup::Config config_;
@@ -38,6 +39,7 @@ namespace trackerDTC {
     getTokenTrackerTopology_ = cc.consumes();
     getTokenMagneticField_ = cc.consumes();
     getTokenLorentzAngle_ = cc.consumes();
+    getTokenBeamSpot_ = cc.consumes();
     getTokenCablingMap_ = cc.consumes();
     getTokenTTStubAlgorithm_ = cc.consumes();
     const edm::ParameterSet& print = iConfig.getParameter<edm::ParameterSet>("Print");
@@ -152,6 +154,7 @@ namespace trackerDTC {
     const TrackerTopology& trackerTopology = rcd.get(getTokenTrackerTopology_);
     const MagneticField& magneticField = rcd.get(getTokenMagneticField_);
     const SiPhase2OuterTrackerLorentzAngle& lorentzAngle = rcd.get(getTokenLorentzAngle_);
+    const BeamSpotObjects& beamSpot = rcd.get(getTokenBeamSpot_);
     const TrackerDetToDTCELinkCablingMap& cablingMap = rcd.get(getTokenCablingMap_);
     const edm::ESHandle<StubAlgorithm> handleStubAlgorithm = rcd.getHandle(getTokenTTStubAlgorithm_);
     const StubAlgorithmOfficial& stubAlgoritm =
@@ -173,6 +176,7 @@ namespace trackerDTC {
                                    trackerTopology,
                                    magneticField,
                                    lorentzAngle,
+                                   beamSpot,
                                    cablingMap,
                                    stubAlgoritm,
                                    configTTStubAlgorithm);

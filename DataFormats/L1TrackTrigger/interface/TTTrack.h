@@ -98,10 +98,10 @@ public:
   /// Track tanL
   double tanL() const { return theTanL_; }
 
-  /// Track d0
+  /// Track d0 measured w.r.t. the beam-line position from GlobalTag
   double d0() const { return theD0_; }
 
-  /// Track z0
+  /// Track z0 measured w.r.t. the beam-line position from GlobalTag (but where beamline assumed centred on z=0)
   double z0() const { return theZ0_; }
 
   /// Track eta
@@ -115,7 +115,7 @@ public:
   // (Added to study if any elements worth adding to L1 track firmware output).
   const CovMat& helixCovMat() const { return theHelixCovMat_; }
 
-  /// POCA
+  /// POCA w.r.t. beam-line position from GlobalTag, but where beamline assumed centred on z=0.
   const GlobalPoint& POCA() const { return thePOCA_; }
 
   /// MVA Track quality variables

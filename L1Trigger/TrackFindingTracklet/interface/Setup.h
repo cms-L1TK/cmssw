@@ -185,6 +185,9 @@ namespace trklet {
     const TrackerGeometry* trackerGeometry() const { return dtc_->trackerGeometry(); }
     // TrackerTopology
     const TrackerTopology* trackerTopology() const { return dtc_->trackerTopology(); }
+    // Reco beam spot
+    const BeamSpotObjects* beamSpot() const { return dtc_->beamSpot(); }
+
     // returns global TTStub position
     GlobalPoint stubPosTT(const TTStubRef& ttStubRef) const { return dtc_->stubPosTT(ttStubRef); }
     // returns bit accurate position of a stub from a given tfp region [0-8]

@@ -178,7 +178,7 @@ namespace trackerDTC {
     constexpr int bins = 400;
     constexpr double maxZ = 300.;
     constexpr double maxR = 120.;
-    constexpr std::array<double, NumResolution> ranges{{.2, .0002, .5}};
+    constexpr std::array<double, NumResolution> ranges{{.2, .0004, .5}};
     constexpr int binsHis = 100;
     for (Resolution r : AllResolution) {
       dir = fs->mkdir("DTC/Res/" + name(r));
@@ -262,8 +262,8 @@ namespace trackerDTC {
     prof_->Fill(3, tpPtrs.size());
     if (nEvents_ == 0) {
       for (const SensorModule& sm : setup_->sensorModules()) {
-        hisL_->Fill(sm.dX() / sm.r());
-        profL_->Fill(sm.tilt(), std::abs(sm.dX() / sm.r()));
+        hisL_->Fill(sm.dxLorentz() / sm.r());
+        profL_->Fill(sm.tilt(), std::abs(sm.dxLorentz() / sm.r()));
       }
     }
     nEvents_++;
@@ -352,7 +352,7 @@ namespace trackerDTC {
       Module m = module(sm);
       const std::vector<double> resolutions = {
           ttPos.perp() - pos.perp(), tt::deltaPhi(ttPos.phi() - pos.phi()), ttPos.z() - pos.z()};
-      static const std::vector<double> limits = {1., 1.e-3, 1.};
+      static const std::vector<double> limits = {.1, 4.e-4, 1.};
       for (Resolution r : AllResolution) {
         hisResolution_[r][m]->Fill(resolutions[r]);
         profResolution_[r]->Fill(ttPos.z(), ttPos.perp(), std::abs(resolutions[r]));

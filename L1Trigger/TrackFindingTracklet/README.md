@@ -17,7 +17,7 @@ The firmware corresponds to a more recent DR + KF algo, known collectively as NE
 For tests, a simpler, floating point version of NEWKF exists. You can run this with:
 
   * **HYBRID_SIM**: Like HYBRID_NEWKF, but with floating point NEWKF DR + KF, where the KF uses the stub positions of the TTStubs on the track. (Although the DR & KF are logically the same as the emulation, they may do things in a different order, and no truncation is implemented).
-  * **HYBRID_SIM_DISPLACED**: Similar, but with displaced tracklet seeding and 5-param KF fit. -- This is currently only available displaced tracking code that uses NEWKF.
+  * **HYBRID_SIM_DISPLACED**: Similar, but with displaced tracklet seeding and 5-param KF fit. -- This is currently only available for the displaced tracking code that uses NEWKF.
 
 To make plots of L1 tracking & Track Quality BDT performance from the TTree produced by the above step, use respectively the ROOT macros L1TrackNtuplePlot.C & L1TrackQualityPlot.C . Both can be run via makeHists.csh .
 
@@ -61,7 +61,7 @@ If a PR intentionally changes tracking performance by more than the tolerances a
     
     b) If you are using HYBRID_NEWKF*, then L1TrackNtupleMaker_cfg.py has commented out call to oldKFConfig(process). If enabled, this line means the OLDKF version of KF fit will be used instead of NEWKF one. (The DR used remains the NEWKF one independent of this option). Turning this on/off helps debug the z0 resolution issue.
    
-2) To make plots to monitor data rates assicuated to truncation after each step in the tracklet pattern reco algo, set writeMonitorData_ = true in Settings.h . This creates txt files, which the ROOT macros in https://github.com/cms-L1TK/TrackPerf/tree/master/PatternReco can then use to study truncation of individual algo steps within tracklet chain.
+2) To make plots to monitor data rates associated to truncation after each step in the tracklet pattern reco algo, set writeMonitorData_ = true in Settings.h . This creates txt files, which the ROOT macros in https://github.com/cms-L1TK/TrackPerf/tree/master/PatternReco can then use to study truncation of individual algo steps within tracklet chain.
 
 3) LUTs needed by the FW can be printed with: (1) Python cfg param TrackerDTCSetup.Print.Constants(geometry info for DTC); (2) Settings.h cfg params writeMem_, writeTable_, writeConfig_ (test data, LUTs & cabling for Tracklet).
 
@@ -79,7 +79,7 @@ Apart from producing TTTrack collection as the f/w will, HybridTracksNewKF_cfg.p
 
     cmsRun L1Trigger/TrackFindingTracklet/test/HybridTracksSim_cfg.py Events=<n>
 
-runs tracklet track finding followed by Track Processing simulation. In the run script one may want to change the used event files or tracker geometry. One can also easliy switch between prompt and extended tracking there. TTTracks produced by this contain covariance matrix elements.
+runs tracklet track finding followed by Track Processing simulation. In the run script one may want to change the used event files or tracker geometry. One can also easily switch between prompt and extended tracking there. TTTracks produced by this contain covariance matrix elements.
 
 === Demonstration ===
 
@@ -89,12 +89,12 @@ runs the clock-and-bit-accurate emulation of the Hybrid chain, calls questasim t
 
 === Configuration ===
 
-All configuration params to manipulate the algorithms one may want to play with can be found in L1Trigger/TrackTrigger/python/Setup_cfi.py which is also be used by L1Trigger/TrackerDTC/, which emulates the DTC, (which is bit-accurate but not clock-accurate (since one would need to interfere events which is not possible with EDProducer)).
+All configuration params to manipulate the algorithms one may want to play with can be found in L1Trigger/TrackTrigger/python/Setup_cfi.py which is also used by L1Trigger/TrackerDTC/, which emulates the DTC, (which is bit-accurate but not clock-accurate (since one would need to interfere events which is not possible with EDProducer)).
 
 === Code structure ===
 
-There are 6 Hybrid algorithm steps: Tracklet (L1FPGATrackProducer), TM (Track Multiplexer), DR (Duplicate Removal), KF (Kalman Filter), TQ (Track Quality), TFP (Track Finding Processor). We call the last 5 the Track Processing chain. Each step of this chain comes with one EDProducer, one EDAnalyzer and one class which contains the actual emulation of this step for one nonant (1/9 phi slice of outer tracker). Their EDProducts combine the connection to MCTruth (and does not conatain MCTruth) via edm::Refs of either TTStubs or TTTracks with the actual bits used in h/w via std::bitset<64> using a std::pair of those objects.
-The track-finding firmware is described in a highly parallel fashion. On the one hand, one has multiple worker nodes for each step and on the other hand is the process pipelined in a way to receive potentially one product per clock tick. This parallelism is reflected by a two dimensional vector of the earlier mentioned pairs. The inner vector describes the output (also called Frame) of one working node per clock tick. If the f/w produces no valid product in a given clock tick, then the bitset will be all '0' and the edm:ref will be null. Valid products do not necessarily form a contiguous block of valid products. The outer vector will have one entry per worker node (also called channel) where all nodes for the whole tracker are counted. Finally ProducerTFP takes the h/w liked structured output from the TQ and produces one collection of TTTracks.
+There are 6 Hybrid algorithm steps: Tracklet (L1FPGATrackProducer), TM (Track Multiplexer), DR (Duplicate Removal), KF (Kalman Filter), TQ (Track Quality), TFP (Track Finding Processor). We call the last 5 the Track Processing chain. Each step of this chain comes with one EDProducer, one EDAnalyzer and one class which contains the actual emulation of this step for one nonant (1/9 phi slice of outer tracker). Their EDProducts combine the connection to MCTruth (and does not contain MCTruth) via edm::Refs of either TTStubs or TTTracks with the actual bits used in h/w via std::bitset<64> using a std::pair of those objects.
+The track-finding firmware is described in a highly parallel fashion. On the one hand, one has multiple worker nodes for each step and on the other hand is the process pipelined in a way to receive potentially one product per clock tick. This parallelism is reflected by a two dimensional vector of the earlier mentioned pairs. The inner vector describes the output (also called Frame) of one working node per clock tick. If the f/w produces no valid product in a given clock tick, then the bitset will be all '0' and the edm:ref will be null. Valid products do not necessarily form a contiguous block of valid products. The outer vector will have one entry per worker node (also called channel) where all nodes for the whole tracker are counted. Finally ProducerTFP takes the h/w-like structured output from the TQ and produces one collection of TTTracks.
 
 There are 4 additional classes in L1Trigger/TrackFindingTracklet of interest. DataFormats describes Stubs and Tracks for each process step and automates the conversion from floating points to bits as used in h/w and vice versa. Demonstrator allows one to compare s/w with f/w. KalmanFilterFormats describes the used precisions in the Kalman Filter. State is a helper class to simplify the KalmanFilter code. LayerEncoding in L1Trigger/TrackerTFP allows one to transform the layer encoding used before the Track Processing chain the encoding used in the chain.
 
@@ -116,7 +116,7 @@ StreamStub      h/w-like structured collection of stubs. Clock ticks where no St
 
 StreamTrack     same as StreamStub but for Tracks
 
-DataFormat      Base class to represent formats of a specific variable at a specific processing step. A format is given by a bit width, an boolean to distinguish between signed and unsigned cover as well as an conversion factor to transform between floating point and biased integer representation. These formats are used to transform h/w words (TTBVs) into variables (supporting conversion to int, double, bool or TTBV).
+DataFormat      Base class to represent formats of a specific variable at a specific processing step. A format is given by a bit width, a boolean to distinguish between signed and unsigned cover as well as a conversion factor to transform between floating point and biased integer representation. These formats are used to transform h/w words (TTBVs) into variables (supporting conversion to int, double, bool or TTBV).
 
 DataFormats     ESProduct which provides access to all DataFormats used by Track Trigger emulators
 
