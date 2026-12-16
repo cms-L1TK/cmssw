@@ -13,7 +13,7 @@ TrackFindingTracklet_params = cms.PSet (
     KFStartsFromSeed = cms.bool( False ), # KF only tests projective combinatorics, no fake seed stub removal -- If True, currently has additional effect that doublet seeded tracks always fitted with 4-param KF fit.
     Chi2sWithTrackUncertainty = cms.bool( False ), # take track uncertainties into account when calculating chi2s
     SortByChi2 = cms.bool( False ), # sorts found tracks by chi2 over ndof before DR which keeps first unique track
-    SeedTypeOrder = cms.vint32( 0, 1, 6, 7, 4, 5, 2, 3 ), # sort found tracks by seed type before DR which keeps first unique track
+    SeedTypeOrder = cms.vint32( 0, 2, 5, 4, 1, 7, 3, 6 ), # sort found tracks by seed type before DR which keeps first unique track
   ),
 
   # Parameter specifying outer tracker
