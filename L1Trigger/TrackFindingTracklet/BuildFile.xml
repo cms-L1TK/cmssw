@@ -4,7 +4,9 @@
 <use name="root"/>
 <use name="rootrflx"/>
 <use name="xerces-c"/>
+<use name="FWCore/AbstractServices"/>
 <use name="FWCore/MessageLogger"/>
+<use name="FWCore/ServiceRegistry"/>
 <use name="FWCore/Utilities"/>
 <use name="L1Trigger/TrackTrigger"/>
 <use name="L1Trigger/TrackFindingTMTT"/>

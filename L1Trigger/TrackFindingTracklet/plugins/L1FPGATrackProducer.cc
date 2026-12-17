@@ -19,6 +19,9 @@
 #include "FWCore/Utilities/interface/InputTag.h"
 #include "FWCore/ParameterSet/interface/ParameterSet.h"
 #include "FWCore/ServiceRegistry/interface/Service.h"
+#include "FWCore/AbstractServices/interface/RandomNumberGenerator.h"
+#include "FWCore/Utilities/interface/Exception.h"
+#include "CLHEP/Random/RandomEngine.h"
 
 ///////////////////////
 // DATA FORMATS HEADERS
@@ -390,15 +393,23 @@ void L1FPGATrackProducer::produce(edm::Event& iEvent, const edm::EventSetup& iSe
   const TrackerGeometry* const theTrackerGeom = &iSetup.getData(esGetTokenTGeom_);
 
   // check killing stubs for detector degradation studies
-  // if failType = 0, StubKiller does not kill any modules
-  int failType = 0;
-  if (failScenario_ < 0 || failScenario_ > 9) {
-    edm::LogVerbatim("Tracklet") << "Invalid fail scenario! Ignoring input";
-  } else
-    failType = failScenario_;
+  // if failScenario_ is zero, StubKiller does not kill any modules
+  if (failScenario_ < 0 || failScenario_ > 9)
+    throw cms::Exception("BadConfig") << "Invalid fail scenario! Ignoring input";
+
+  // Random engine is only needed (and the RandomNumberGeneratorService only required in the cfg) if stubs are killed.
+  CLHEP::HepRandomEngine* randomEngine = nullptr;
+  if (failScenario_ != 0) {
+    edm::Service<edm::RandomNumberGenerator> rng;
+    if (!rng.isAvailable()) {
+      throw cms::Exception("BadConfig")
+          << "L1FPGATrackProducer: FailScenario > 0 requires RandomNumberGeneratorService in the cfg file";
+    }
+    randomEngine = &rng->getEngine(iEvent.streamID());
+  }
 
   StubKiller stubKiller;
-  stubKiller.initialise(failType, tTopo, theTrackerGeom);
+  stubKiller.initialise(failScenario_, tTopo, theTrackerGeom, randomEngine);
 
   ////////////////////////
   // GET THE PRIMITIVES //
