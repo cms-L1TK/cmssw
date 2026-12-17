@@ -23,6 +23,37 @@ To make plots of L1 tracking & Track Quality BDT performance from the TTree prod
 
 The Track Quality BDT algorithm can be trained as described [here](https://gitlab.cern.ch/cms-tracker-phase2-data-processing/BE_firmware/track-finder/l1-track-finding-track-quality/-/blob/master/README.md?ref_type=heads) . The resulting JSON files are in `TrackerTFP/data/`, filled from [this](https://github.com/cms-data/L1Trigger-TrackTrigger) repository, for the HYBRID* tracking; and in `TrackFindingTracklet/data`, filled from [this](https://github.com/cms-data/L1Trigger-TrackFindingTracklet) repository (L1Trigger-TrackFindingTracklet), for the HYBRID_NEWKF* tracking.
 
+## PRODUCING TRACK QUALITY TRAINING DATASETS
+
+For Track Quality BDT training datasets, it is strongly recommend to use HTCondor batch jobs. The supplied [submit file](test/L1TrackNtupleMaker.sub) queues one job per input file so that files can be processed in parallel.
+
+Run `cmsenv` in your CMSSW checkout, then switch to the test directory.
+
+```bash
+cd "$CMSSW_BASE/src/L1Trigger/TrackFindingTracklet/test"
+```
+
+### Check one input file
+
+Before submitting the full sample, process one event and check the `L1TrackNtuple/eventTree` TTree in `output.root`.
+
+```bash
+cmsRun L1TrackNtupleMaker_cfg.py inputFile="file:input.root" outputFile="output.root" maxEvents=1
+```
+
+Use `maxEvents=-1` to process the entire file. With no arguments, `cmsRun L1TrackNtupleMaker_cfg.py` processes up to 100 events from the default sample and writes `L1TrkNtuple.root`.
+
+### Produce the training ntuples with HTCondor
+
+List one input per line in `files.txt` using a CMS logical file name (`/store/...`), a `root://` URL or an absolute `file:/...` path. Workers need access to the same CMSSW checkout and output directory.
+
+```bash
+mkdir -p results
+condor_submit inputList=files.txt outputDir=results L1TrackNtupleMaker.sub
+```
+
+Each job processes all events in one file and writes a uniquely named ROOT ntuple and logs to `results/`. To test one event per file, add `maxEvents=1` before `L1TrackNtupleMaker.sub`.
+
 If you need to modify the cfg params of the algorithm, then TrackFindingTracklet/interface/Settings.h configures the pattern reco stage, (although some parameters there are overridden by l1tTTTracksFromTrackletEmulation_cfi.py). The old KF fit is configured by the constructor of TrackFindingTMTT/src/Settings.cc. The DTC and new KF fit are configured via TrackTrigger/python/ProducerSetup_cfi.py.
 
 ## UNIT TESTS
