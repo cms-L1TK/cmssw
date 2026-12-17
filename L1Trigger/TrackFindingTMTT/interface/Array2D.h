@@ -21,9 +21,7 @@ namespace tmtt {
     //for a mxn matrix - row major
     Array2D(unsigned int m, unsigned int n) : array2D_(m * n), m_{m}, n_{n} {}
 
-    const T& operator()(unsigned int i, unsigned int j) const {
-      return array2D_[checkedIndex(i, j)];
-    }
+    const T& operator()(unsigned int i, unsigned int j) const { return array2D_[checkedIndex(i, j)]; }
 
     T& operator()(unsigned int i, unsigned int j) {
       // Non-const version of operator, without needing to duplicate code.
