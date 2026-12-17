@@ -12,7 +12,6 @@ l1tTTTracksFromTrackletEmulation = cms.EDProducer("L1FPGATrackProducer",
                                                TrackingParticleInputTag = cms.InputTag("mix", "MergedTrackTruth"),
                                                BeamSpotSource = cms.InputTag("offlineBeamSpot"),
                                                asciiFileName = cms.untracked.string(""),
-                                               FailScenario = cms.untracked.int32(0),
                                                Extended = cms.bool(False),
                                                Reduced = cms.bool(False),
                                                Hnpar = cms.uint32(4),
@@ -27,6 +26,8 @@ l1tTTTracksFromTrackletEmulation = cms.EDProducer("L1FPGATrackProducer",
                                                StoreTrackBuilderOutput = cms.bool(False), # if True EDProducts for TrackBuilder tracks and stubs will be filled
                                                RemovalType = cms.string("merge"), # Duplicate track removal
                                                DoMultipleMatches = cms.bool(False), # Don't allow tracklet tracks multiple stubs per layer
+                                               # Model partially dead Tracker with StubKiller if non zero
+                                               FailScenario = cms.untracked.int32(0),
                                                # TQ
                                                # It is compatible with the HYBRID simulation and will give equivilant performance with this workflow
                                                Model = cms.FileInPath( "L1Trigger/TrackTrigger/data/L1_TrackQuality_GBDT_emulation_digitized.json" ),
