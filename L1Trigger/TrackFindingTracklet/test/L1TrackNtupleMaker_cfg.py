@@ -7,6 +7,7 @@
 ############################################################
 
 import FWCore.ParameterSet.Config as cms
+from FWCore.ParameterSet.VarParsing import VarParsing
 import FWCore.Utilities.FileUtils as FileUtils
 import os
 process = cms.Process("L1TrackNtuple")
@@ -63,7 +64,16 @@ process.load('Configuration.StandardSequences.FrontierConditions_GlobalTag_cff')
 # input and output
 ############################################################
 
-process.maxEvents = cms.untracked.PSet(input = cms.untracked.int32(100))
+options = VarParsing()
+options.register('inputFile', '', VarParsing.multiplicity.singleton, VarParsing.varType.string,
+                 'Single input file (CMS LFN, root:// URL or file: path)')
+options.register('outputFile', 'L1TrkNtuple.root', VarParsing.multiplicity.singleton, VarParsing.varType.string,
+                 'Output ROOT ntuple')
+options.register('maxEvents', 100, VarParsing.multiplicity.singleton, VarParsing.varType.int,
+                 'Maximum number of events (-1 for all events)')
+options.parseArguments()
+
+process.maxEvents = cms.untracked.PSet(input = cms.untracked.int32(options.maxEvents))
 
 #--- To use MCsamples scripts, defining functions get*data*() for easy MC access,
 #--- follow instructions in https://github.com/cms-L1TK/MCsamples
@@ -71,7 +81,11 @@ process.maxEvents = cms.untracked.PSet(input = cms.untracked.int32(100))
 #from MCsamples.Scripts.getCMSdata_cfi import *
 #from MCsamples.Scripts.getCMSlocaldata_cfi import *
 
-if GEOMETRY == "D121":
+if options.inputFile:
+    
+  inputMC = [options.inputFile]
+
+elif GEOMETRY == "D121":
 
   # Read data from card files (defines getCMSdataFromCards()):
   #from MCsamples.RelVal_2010_D121.PU200_TTbar_14TeV_cfi import *
@@ -104,7 +118,7 @@ process.source.inputCommands.append('drop  *_*TTTrack*_*_*')
 # Use skipEvents to select particular single events for test vectors
 #process.source.skipEvents = cms.untracked.uint32(11)
 
-process.TFileService = cms.Service("TFileService", fileName = cms.string('L1TrkNtuple.root'), closeFileFast = cms.untracked.bool(True))
+process.TFileService = cms.Service("TFileService", fileName = cms.string(options.outputFile), closeFileFast = cms.untracked.bool(True))
 process.Timing = cms.Service("Timing", summaryOnly = cms.untracked.bool(True))
 
 ############################################################
