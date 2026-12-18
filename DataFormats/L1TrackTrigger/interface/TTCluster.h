@@ -29,6 +29,7 @@
 template <typename T>
 class TTCluster {
 public:
+
   /// Null constructor
   TTCluster();
   // Old constructor used by TTClusterBuilder
