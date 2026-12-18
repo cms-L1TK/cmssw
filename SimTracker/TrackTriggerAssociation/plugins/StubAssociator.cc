@@ -34,13 +34,12 @@ namespace tt {
    *  \author Thomas Schuh
    *  \date   2020, Apr
    */
-  class StubAssociator : public edm::stream::EDProducer<edm::stream::WatchRuns> {
+  class StubAssociator : public edm::stream::EDProducer<> {
   public:
     explicit StubAssociator(const edm::ParameterSet&);
     ~StubAssociator() override = default;
 
   private:
-    void beginRun(const edm::Run&, const edm::EventSetup&) override;
     void produce(edm::Event&, const edm::EventSetup&) override;
     // ED input token of TTStubs
     edm::EDGetTokenT<TTStubDetSetVec> getTokenTTStubDetSetVec_;
@@ -90,9 +89,7 @@ namespace tt {
     putTokenEff_ = produces(branchEff);
     // book ES product
     esGetTokenAssociator_ = esConsumes();
-  }
 
-  void StubAssociator::beginRun(const edm::Run& iRun, const edm::EventSetup& iSetup) {
     // configure TrackingParticleSelector
     constexpr double ptMax = 9.e9;
     constexpr double maxEta_ = 9.e9;
