@@ -34,13 +34,11 @@ namespace trklet {
    *  \author Thomas Schuh
    *  \date   2026, Oct
    */
-  class NtupleMakerTQ : public edm::one::EDAnalyzer<edm::one::WatchRuns, edm::one::SharedResources> {
+  class NtupleMakerTQ : public edm::one::EDAnalyzer<edm::one::SharedResources> {
   public:
     NtupleMakerTQ(const edm::ParameterSet& iConfig);
-    void beginJob() override {}
-    void beginRun(const edm::Run& iEvent, const edm::EventSetup& iSetup) override;
+    void beginJob() override;
     void analyze(const edm::Event& iEvent, const edm::EventSetup& iSetup) override;
-    void endRun(const edm::Run& iEvent, const edm::EventSetup& iSetup) override {}
     void endJob() override {}
 
   private:
@@ -85,7 +83,7 @@ namespace trklet {
     esGetTokenDataFormats_ = esConsumes();
   }
 
-  void NtupleMakerTQ::beginRun(const edm::Run& iEvent, const edm::EventSetup& iSetup) {
+  void NtupleMakerTQ::beginJob() {
     // book histograms
     edm::Service<TFileService> fs;
     TFileDirectory dir;
