@@ -1620,8 +1620,6 @@ int TrackletLUT::getVMRLookupTriplet(unsigned int layerdisk_inner,
                                      double dz_middle,
                                      double dr_middle,
                                      int iseed) const {
-  double z0cut = settings_.disp_z0cut();
-
   double outer_radius_minus = r_outer - 0.5 * dr_outer;
   double outer_radius_plus = r_outer + 0.5 * dr_outer;
   double outer_z_minus = z_outer - 0.5 * dz_outer;
