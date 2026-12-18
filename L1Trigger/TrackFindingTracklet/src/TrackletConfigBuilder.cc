@@ -493,7 +493,7 @@ void TrackletConfigBuilder::setLayDiskStr(string& layerdisk1, string& layerdisk2
 }
 
 std::string TrackletConfigBuilder::iTBStr(unsigned int iTB) const {
-  static std::string name[2] = {"AAAA", "BBBB"};
+  static const std::string name[2] = {"AAAA", "BBBB"};
 
   assert(iTB < 2);
   return name[iTB];
@@ -510,15 +510,15 @@ unsigned int TrackletConfigBuilder::strSeedInt(std::string strSeed) const {
 }
 
 std::string TrackletConfigBuilder::numStr(unsigned int i) {
-  static std::string num[32] = {"1",  "2",  "3",  "4",  "5",  "6",  "7",  "8",  "9",  "10", "11",
-                                "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22",
-                                "23", "24", "25", "26", "27", "28", "29", "30", "31", "32"};
+  static const std::string num[32] = {"1",  "2",  "3",  "4",  "5",  "6",  "7",  "8",  "9",  "10", "11",
+                                      "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22",
+                                      "23", "24", "25", "26", "27", "28", "29", "30", "31", "32"};
   assert(i < 32);
   return num[i];
 }
 
 std::string TrackletConfigBuilder::iTCStr(unsigned int iTC) const {
-  static std::string name[12] = {"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"};
+  static const std::string name[12] = {"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"};
 
   assert(iTC < 12);
   return name[iTC];
@@ -528,49 +528,49 @@ std::string TrackletConfigBuilder::iMergedTCStr(unsigned int iSeed, unsigned int
   assert(iSeed < 8);
 
   if (iSeed == Seed::L1L2) {
-    static std::string name[6] = {"AB", "CD", "EF", "GH", "IJ", "KL"};
+    static const std::string name[6] = {"AB", "CD", "EF", "GH", "IJ", "KL"};
     assert(iTC < 6);
     return name[iTC];
   }
 
   if (iSeed == Seed::L2L3) {
-    static std::string name[1] = {"ABCD"};
+    static const std::string name[1] = {"ABCD"};
     assert(iTC < 1);
     return name[iTC];
   }
 
   if (iSeed == Seed::L3L4) {
-    static std::string name[2] = {"AB", "CD"};
+    static const std::string name[2] = {"AB", "CD"};
     assert(iTC < 2);
     return name[iTC];
   }
 
   if (iSeed == Seed::L5L6) {
-    static std::string name[1] = {"ABCD"};
+    static const std::string name[1] = {"ABCD"};
     assert(iTC < 1);
     return name[iTC];
   }
 
   if (iSeed == Seed::D1D2) {
-    static std::string name[1] = {"ABCD"};
+    static const std::string name[1] = {"ABCD"};
     assert(iTC < 1);
     return name[iTC];
   }
 
   if (iSeed == Seed::D3D4) {
-    static std::string name[1] = {"ABCD"};
+    static const std::string name[1] = {"ABCD"};
     assert(iTC < 1);
     return name[iTC];
   }
 
   if (iSeed == Seed::L1D1) {
-    static std::string name[2] = {"ABCD", "EFGH"};
+    static const std::string name[2] = {"ABCD", "EFGH"};
     assert(iTC < 2);
     return name[iTC];
   }
 
   if (iSeed == Seed::L2D1) {
-    static std::string name[1] = {"ABCD"};
+    static const std::string name[1] = {"ABCD"};
     assert(iTC < 1);
     return name[iTC];
   }
@@ -580,11 +580,11 @@ std::string TrackletConfigBuilder::iMergedTCStr(unsigned int iSeed, unsigned int
 }
 
 std::string TrackletConfigBuilder::iRegStr(unsigned int iReg, unsigned int iSeed) const {
-  static std::string name[8] = {"A", "B", "C", "D", "E", "F", "G", "H"};
+  static const std::string name[8] = {"A", "B", "C", "D", "E", "F", "G", "H"};
 
-  static std::string nameOverlap[8] = {"X", "Y", "Z", "W", "Q", "R", "S", "T"};
+  static const std::string nameOverlap[8] = {"X", "Y", "Z", "W", "Q", "R", "S", "T"};
 
-  static std::string nameL2L3[4] = {"I", "J", "K", "L"};
+  static const std::string nameL2L3[4] = {"I", "J", "K", "L"};
 
   if (iSeed == Seed::L2L3) {
     assert(iReg < 4);

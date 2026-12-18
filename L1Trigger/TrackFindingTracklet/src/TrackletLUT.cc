@@ -349,7 +349,7 @@ void TrackletLUT::initTPlut(bool fillOrig,
   }
 
   bool isExtendedSeed =
-      (iSeed == Seed::L3L4L2 || iSeed == Seed::L5L6L4 || iSeed == Seed::L2L3D1 || iSeed == Seed::D1D2L2) ? 1 : 0;
+      (iSeed == Seed::L3L4L2 || iSeed == Seed::L5L6L4 || iSeed == Seed::L2L3D1 || iSeed == Seed::D1D2L2);
 
   unsigned int nbendbitsorig = isPSorig ? N_BENDBITS_PS : N_BENDBITS_2S;
 
@@ -609,7 +609,7 @@ void TrackletLUT::initTPregionlut(unsigned int iSeed,
   }
 
   bool isExtendedSeed =
-      (iSeed == Seed::L3L4L2 || iSeed == Seed::L5L6L4 || iSeed == Seed::L2L3D1 || iSeed == Seed::D1D2L2) ? 1 : 0;
+      (iSeed == Seed::L3L4L2 || iSeed == Seed::L5L6L4 || iSeed == Seed::L2L3D1 || iSeed == Seed::D1D2L2);
 
   // loop on all phi regions of that seed (as from vm router) and check, for each of them,
   // if there's at least one outer stub which combined with the inner one has dphi and dbend values
@@ -740,7 +740,8 @@ void TrackletLUT::initteptlut(bool fillInner,
     std::vector<std::array<double, 2>> bend_cuts_inner;
     std::vector<std::array<double, 2>> bend_cuts_outer;
     bool isExtendedSeed =
-        (iSeed == Seed::L3L4L2 || iSeed == Seed::L5L6L4 || iSeed == Seed::L2L3D1 || iSeed == Seed::D1D2L2) ? 1 : 0;
+        (iSeed == Seed::L3L4L2 || iSeed == Seed::L5L6L4 || iSeed == Seed::L2L3D1 || iSeed == Seed::D1D2L2) ? true
+                                                                                                           : false;
 
     if (settings_.useCalcBendCuts) {
       std::vector<const trackerDTC::SensorModule*> sminner;

@@ -42,10 +42,10 @@ namespace tmtt {
       chi2rz = fitTrk->chi2rz();
     }
 
-    const double& rinv = invPtToInvR_ * trk->qOverPt();
-    const double& phi0 = trk->phi0();
-    constexpr double mva = -1.;  // MVA quality flags not yet set.
-    const double& magneticField = settings_->magneticField();
+    const float rinv = invPtToInvR_ * trk->qOverPt();
+    const float phi0 = trk->phi0();
+    constexpr float mva = -1.;  // MVA quality flags not yet set.
+    const float magneticField = settings_->magneticField();
 
     constexpr double chi2BendRed = -99;  // Not yet filled.
     constexpr unsigned int dummy = 99;
