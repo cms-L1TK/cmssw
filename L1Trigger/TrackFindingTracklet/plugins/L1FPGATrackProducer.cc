@@ -240,8 +240,7 @@ L1FPGATrackProducer::L1FPGATrackProducer(edm::ParameterSet const& iConfig)
       esGetTokenTGeom_(esConsumes()),
       esGetTokenTTopo_(esConsumes()),
       esGetTokenSetup_(esConsumes<edm::TransitionAction::BeginRun>()),
-      esGetTokenHPH_(esConsumes<edm::TransitionAction::BeginRun>())
-{
+      esGetTokenHPH_(esConsumes<edm::TransitionAction::BeginRun>()) {
   if (readMoreMcTruth_) {
     getTokenTTClusterMCTruth_ = consumes<TTClusterAssociationMap<Ref_Phase2TrackerDigi_>>(MCTruthClusterInputTag);
     getTokenTrackingParticle_ = consumes<std::vector<TrackingParticle>>(TrackingParticleInputTag);
