@@ -10,6 +10,8 @@
 #include "FWCore/Utilities/interface/InputTag.h"
 #include "FWCore/Utilities/interface/Exception.h"
 #include "CommonTools/UtilAlgos/interface/TFileService.h"
+#include "DataFormats/Provenance/interface/ModuleDescription.h"
+#include "L1Trigger/TrackTrigger/interface/SummaryCollector.h"
 #include "DataFormats/Common/interface/Handle.h"
 
 #include "SimDataFormats/Associations/interface/StubAssociation.h"
@@ -231,7 +233,10 @@ namespace trackerTFP {
     log_ << "                    fake rate = " << std::setw(wNums) << fracFake << std::endl;
     log_ << "               duplicate rate = " << std::setw(wNums) << fracDup << std::endl;
     log_ << "=============================================================";
-    edm::LogPrint(moduleDescription().moduleName()) << log_.str();
+
+    // Send performance summary to collector for printing
+    std::string moduleLabel = moduleDescription().moduleLabel();
+    tt::callSummaryCollector(moduleLabel, log_.str());
   }
 
   //

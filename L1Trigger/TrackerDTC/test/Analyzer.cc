@@ -9,6 +9,8 @@
 #include "FWCore/Utilities/interface/InputTag.h"
 #include "FWCore/Utilities/interface/Exception.h"
 #include "CommonTools/UtilAlgos/interface/TFileService.h"
+#include "DataFormats/Provenance/interface/ModuleDescription.h"
+#include "L1Trigger/TrackTrigger/interface/SummaryCollector.h"
 #include "DataFormats/L1TrackTrigger/interface/TTDTC.h"
 #include "DataFormats/GeometryVector/interface/GlobalPoint.h"
 
@@ -296,7 +298,10 @@ namespace trackerDTC {
     log_ << "     max tracking efficiency = " << std::setw(wNums) << eff << " +- " << std::setw(wErrs) << errEff
          << std::endl;
     log_ << "=============================================================";
-    edm::LogPrint(moduleDescription().moduleName()) << log_.str();
+
+    // Send performance summary to collector for printing
+    const std::string moduleLabel = moduleDescription().moduleLabel();
+    tt::callSummaryCollector(moduleLabel, log_.str());
   }
 
   // fills kinematic tp histograms

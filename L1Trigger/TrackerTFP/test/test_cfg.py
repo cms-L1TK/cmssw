@@ -28,7 +28,7 @@ process.load( 'SimTracker.TrackTriggerAssociation.StubAssociator_cff' )
 process.load( 'L1Trigger.TrackerDTC.DTC_cff' )
 # load code that analyzes DTCStubs
 process.load( 'L1Trigger.TrackerDTC.Analyzer_cff' )
-# cosutmize TT algorithm
+# customize TT algorithm
 from L1Trigger.TrackerDTC.Customize_cff import *
 producerUseTMTT( process )
 analyzerUseTMTT( process )
