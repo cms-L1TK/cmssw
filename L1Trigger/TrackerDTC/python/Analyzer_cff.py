@@ -6,3 +6,8 @@ from L1Trigger.TrackerDTC.Analyzer_cfi import TrackerDTCAnalyzer_params
 from L1Trigger.TrackerDTC.Setup_cff import TrackerDTCSetup
 
 AnalyzerDTC = cms.EDAnalyzer('trackerDTC::Analyzer', TrackerDTCAnalyzer_params )
+
+# Service module to collect and print EDAnalyzer performance summaries.
+
+SummaryCollector = cms.Service("tt::SummaryCollector",
+  order = cms.vstring("AnalyzerMC","AnalyzerDTC"))

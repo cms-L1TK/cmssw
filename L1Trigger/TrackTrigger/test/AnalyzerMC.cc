@@ -10,6 +10,8 @@
 #include "FWCore/MessageLogger/interface/MessageLogger.h"
 #include "FWCore/ParameterSet/interface/ParameterSet.h"
 #include "CommonTools/UtilAlgos/interface/TFileService.h"
+#include "DataFormats/Provenance/interface/ModuleDescription.h"
+#include "L1Trigger/TrackTrigger/interface/SummaryCollector.h"
 
 #include "DataFormats/L1TrackTrigger/interface/TTTypes.h"
 #include "SimDataFormats/Associations/interface/TTTypes.h"
@@ -203,7 +205,10 @@ namespace tt {
     log_ << "number of TPs for eff   per TFP = " << std::setw(wNums) << numTPsEff << " +- " << std::setw(wErrs)
          << errTPsEff << std::endl;
     log_ << "=============================================================";
-    edm::LogPrint(moduleDescription().moduleName()) << log_.str();
+
+    // Send performance summary to collector for printing
+    std::string moduleLabel = moduleDescription().moduleLabel();
+    tt::callSummaryCollector(moduleLabel, log_.str());
   }
 
 }  // namespace tt

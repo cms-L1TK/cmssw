@@ -10,6 +10,8 @@
 #include "FWCore/Utilities/interface/InputTag.h"
 #include "FWCore/Utilities/interface/Exception.h"
 #include "CommonTools/UtilAlgos/interface/TFileService.h"
+#include "DataFormats/Provenance/interface/ModuleDescription.h"
+#include "L1Trigger/TrackTrigger/interface/SummaryCollector.h"
 #include "DataFormats/Common/interface/Handle.h"
 
 #include "SimDataFormats/Associations/interface/StubAssociation.h"
@@ -364,7 +366,10 @@ namespace trackerTFP {
     log_ << "     number of states per TFP = " << std::setw(wNums)
          << (numStates + numStatesLost) / setup_->sysNumRegion() << std::endl;
     log_ << "=============================================================";
-    edm::LogPrint(moduleDescription().moduleName()) << log_.str();
+
+    // Send performance summary to collector for printing
+    std::string moduleLabel = moduleDescription().moduleLabel();
+    tt::callSummaryCollector(moduleLabel, log_.str());
   }
 
   //

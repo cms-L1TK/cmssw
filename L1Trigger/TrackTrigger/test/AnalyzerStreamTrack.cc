@@ -10,6 +10,8 @@
 #include "FWCore/Utilities/interface/ESGetToken.h"
 #include "FWCore/Utilities/interface/InputTag.h"
 #include "CommonTools/UtilAlgos/interface/TFileService.h"
+#include "DataFormats/Provenance/interface/ModuleDescription.h"
+#include "L1Trigger/TrackTrigger/interface/SummaryCollector.h"
 
 #include "DataFormats/L1TrackTrigger/interface/TTTypes.h"
 #include "SimDataFormats/Associations/interface/TTTypes.h"
@@ -245,7 +247,10 @@ namespace tt {
     log_ << "                  fake rate = " << std::setw(wNums) << fracFake << std::endl;
     log_ << "             duplicate rate = " << std::setw(wNums) << fracDup << std::endl;
     log_ << "===========================================================" + std::string(name_.length(), '=');
-    edm::LogPrint(moduleDescription().moduleName()) << log_.str();
+
+    // Send performance summary to collector for printing
+    std::string moduleLabel = moduleDescription().moduleLabel();
+    tt::callSummaryCollector(moduleLabel, log_.str());
   }
 
 }  // namespace tt
