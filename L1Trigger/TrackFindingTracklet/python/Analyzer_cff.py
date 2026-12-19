@@ -23,3 +23,8 @@ AnalyzerTFP      = AnalyzerTTTrack.clone( InputTag = cms.InputTag( "ProducerTFP"
 AnalyzerSim = AnalyzerTTTrack.clone( InputTag = cms.InputTag( "ProducerSim", "TTTrackAccepted" ), Process = "Sim" )
 
 NtupleMakerTQ = cms.EDAnalyzer( 'trklet::NtupleMakerTQ', TrackFindingTrackletAnalyzer_params, TrackFindingTrackletProducer_params, StubAssociator_params )
+
+# Service module to collect and print EDAnalyzer performance summaries.
+
+SummaryCollector = cms.Service("tt::SummaryCollector",
+  order = cms.vstring("AnalyzerMC","AnalyzerDTC","AnalyzerTracklet","AnalyzerAS","AnalyzerTM","AnalyzerDR","AnalyzerKF","AnalyzerTQ","AnalyzerTFP","AnalyzerSim"))
