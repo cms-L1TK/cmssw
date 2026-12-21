@@ -28,6 +28,9 @@ GEOMETRY = "D121"
 # (Or legacy algos 'TMTT' or 'TRACKLET').
 L1TRKALGO = 'HYBRID'
 
+# Remake TTClusters, TTStubs & their truth association?
+REMAKE_CLUSSTUB = False
+
 # Write output dataset?
 WRITE_DATA = False
 
@@ -122,20 +125,10 @@ process.TFileService = cms.Service("TFileService", fileName = cms.string(options
 process.Timing = cms.Service("Timing", summaryOnly = cms.untracked.bool(True))
 
 ############################################################
-# L1 tracking: stubs / DTC emulation
+# DTC emulation
 ############################################################
 
-process.load('L1Trigger.TrackTrigger.TrackTrigger_cff')
-
-# Load code to remake clusters + stubs + their truth association,
-# in case user wants to remake them. 
-process.load("SimTracker.TrackTriggerAssociation.TrackTriggerAssociator_cff")
-process.TTClusterAssociatorFromPixelDigis.digiSimLinks = cms.InputTag("simSiPixelDigis","Tracker")
-
-process.TTClusterStub = cms.Path(process.TrackTriggerClustersStubs)
-process.TTClusterStubTruth = cms.Path(process.TrackTriggerAssociatorClustersStubs)
-
-# And code to associate stubs with mctruth
+# Load alternative code to associate stubs with mctruth
 process.load( 'SimTracker.TrackTriggerAssociation.StubAssociator_cff' )
 # load code that analyzes mc truth
 process.load( 'L1Trigger.TrackTrigger.AnalyzerMC_cff' )
@@ -195,9 +188,9 @@ elif (L1TRKALGO == 'HYBRID_NEWKF' or L1TRKALGO == 'HYBRID_REDUCED'):
         swConfig( process )
 
         # -- Options to debug z0 resolution
-        # Don't cheat to improve z0 resolution by using TTStubs in place of Tracklet output.
+        # -- Don't cheat to improve z0 resolution by using TTStubs in place of Tracklet output.
         # process.TrackFindingTrackletSetup.DR.UseTTStubs = False
-        # After NEWKF's DR, do KF fit with OLDKF instead of NEWKF.
+        # -- After NEWKF's DR, do KF fit with OLDKF instead of NEWKF.
         # oldKFConfig( process )
     
     if (L1TRKALGO == 'HYBRID_REDUCED'):
@@ -284,6 +277,8 @@ process.L1TrackNtuple = L1TrackNtupleMaker.clone(
 
 process.ana = cms.Path(process.L1TrackNtuple)
 
+from L1Trigger.TrackFindingTracklet.remakeClusStubs_cff import *
+
 ############################################################
 # final schedule of what is to be run
 ############################################################
@@ -291,12 +286,16 @@ process.ana = cms.Path(process.L1TrackNtuple)
 # Run DTC + tracking + track associator
 process.schedule = cms.Schedule(process.dtc,process.TTTracksEmulationWithTruth,process.ana)
 
-# Use this to re-run the cluster+stub making + truth association
-# (Not needed unless you want to change them)
-# To avoid confusion, drop existing info if you are doing this. 
-#process.source.inputCommands.append('drop  *_*TTCluster*_*_*')
-#process.source.inputCommands.append('drop  *_*TTStub*_*_*')
-#process.schedule = #cms.Schedule(process.TTClusterStub,process.TTClusterStubTruth,process.dtc,process.TTTracksEmulationWithTruth,process.ana)
+############################################################
+# remake TTClusters, TTStubs & association if requested,
+# and prepend them to schedule.
+############################################################
+
+if (REMAKE_CLUSSTUB):
+  remakeClusStubs(process)
+else:
+  # Still needed by the DTC Setup class, even if stubs not being remade.
+  process.load('L1Trigger.TrackTrigger.TTStubAlgorithmRegister_cfi')
 
 ############################################################
 # write output dataset
