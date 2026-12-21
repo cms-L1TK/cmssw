@@ -6,7 +6,7 @@
 using namespace std;
 using namespace trklet;
 
-VMStubsMEMemory::VMStubsMEMemory(string name, Settings const& settings) : MemoryBase(name, settings) {
+VMStubsMEMemory::VMStubsMEMemory(const string& name, Settings const& settings) : MemoryBase(name, settings) {
   layerdisk_ = initLayerDisk(6);
   if (layerdisk_ < N_LAYER) {
     binnedstubs_.resize(settings_.NLONGVMBINS());

@@ -21,13 +21,13 @@ namespace trklet {
     typedef math::ErrorF<5>::type CovMat;
 
     // Create track from digitized helix params & stubs
-    Track(TrackPars<int> ipars,  // digi helix
-          int ichisqrphi,        // digi chi2
+    Track(const TrackPars<int>& ipars,  // digi helix
+          int ichisqrphi,               // digi chi2
           int ichisqrz,
           double chisqrphi,
           double chisqrz,
           int hitpattern,
-          std::map<int, int> stubID,
+          const std::map<int, int>& stubID,
           const std::vector<L1TStub>& l1stub,
           int seed);
 

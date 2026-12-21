@@ -15,11 +15,11 @@ namespace trklet {
 
   class VMStubsMEMemory : public MemoryBase {
   public:
-    VMStubsMEMemory(std::string name, Settings const& settings);
+    VMStubsMEMemory(const std::string& name, Settings const& settings);
 
     ~VMStubsMEMemory() override = default;
 
-    void addStub(VMStubME stub, unsigned int bin) {
+    void addStub(const VMStubME& stub, unsigned int bin) {
       if (binnedstubs_[bin].size() < settings_.maxStubsPerBin()) {
         binnedstubs_[bin].push_back(stub);
       }

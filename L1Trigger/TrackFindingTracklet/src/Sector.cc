@@ -116,8 +116,7 @@ void Sector::addMem(const string& memType, const string& memName) {
   } else if (memType == "CleanTrack:") {
     addMemToVec(CT_, memName, settings_, phimin_, phimax_);
   } else {
-    edm::LogPrint("Tracklet") << "Don't know of memory type: " << memType;
-    exit(0);
+    throw cms::Exception("BadConfig") << "Sector::addMem - unknown memory type = " << memType;
   }
 }
 
@@ -141,8 +140,7 @@ void Sector::addProc(const string& procType, const string& procName) {
   } else if (procType == "PurgeDuplicate:") {
     addProcToVec(PD_, procName, settings_, globals_);
   } else {
-    edm::LogPrint("Tracklet") << "Don't know of processing type: " << procType;
-    exit(0);
+    throw cms::Exception("BadConfig") << "Sector::addProc - unknown processing type = " << procType;
   }
 }
 
