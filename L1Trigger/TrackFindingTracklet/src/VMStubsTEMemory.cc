@@ -52,7 +52,7 @@ VMStubsTEMemory::VMStubsTEMemory(string name, Settings const& settings)
   stubsbinnedvm_.resize(settings_.NLONGVMBINS());
 }
 
-bool VMStubsTEMemory::addVMStub(VMStubTE vmstub, int bin, int ivmte, bool combined) {
+bool VMStubsTEMemory::addVMStub(const VMStubTE& vmstub, int bin, int ivmte, bool combined) {
   //If the pt of the stub is consistent with the allowed pt of tracklets
   //in that can be formed in this VM and the other VM used in the TE.
 
@@ -130,7 +130,7 @@ bool VMStubsTEMemory::addVMStub(VMStubTE vmstub, int bin, int ivmte, bool combin
 }
 
 // TODO - should migrate away from using this method for any binned memory
-bool VMStubsTEMemory::addVMStub(VMStubTE vmstub) {
+bool VMStubsTEMemory::addVMStub(const VMStubTE& vmstub) {
   FPGAWord binlookup = vmstub.vmbits();
 
   assert(binlookup.value() >= 0);

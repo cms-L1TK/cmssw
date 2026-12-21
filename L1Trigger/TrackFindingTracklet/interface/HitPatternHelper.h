@@ -22,8 +22,8 @@
 //  Created by J.Li on 1/23/21.
 //
 
-#ifndef L1Trigger_TrackTrigger_interface_HitPatternHelper_h
-#define L1Trigger_TrackTrigger_interface_HitPatternHelper_h
+#ifndef L1Trigger_TrackFindingTracklet_interface_HitPatternHelper_h
+#define L1Trigger_TrackFindingTracklet_interface_HitPatternHelper_h
 
 #include "FWCore/Framework/interface/data_default_record_trait.h"
 #include "FWCore/ParameterSet/interface/ParameterSet.h"
