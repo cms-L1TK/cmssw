@@ -56,6 +56,10 @@ Each job processes all events in one file and writes a uniquely named ROOT ntupl
 
 If you need to modify the cfg params of the algorithm, then TrackFindingTracklet/interface/Settings.h configures the pattern reco stage, (although some parameters there are overridden by l1tTTTracksFromTrackletEmulation_cfi.py). The old KF fit is configured by the constructor of TrackFindingTMTT/src/Settings.cc. The DTC and new KF fit are configured via TrackTrigger/python/ProducerSetup_cfi.py.
 
+### Using the training ntuples to train the TQ BDT
+
+Procedure described in https://gitlab.cern.ch/cms-tracker-phase2-data-processing/BE_firmware/track-finder/l1-track-finding-track-quality/-/blob/master/README.md .
+
 ## UNIT TESTS
 
 test/L1TKRunTest.sh runs the L1 tracking algos **HYBRID**, **HYBRID_NEWKF**, **HYBRID_DISPLACED** and **HYBRID_SIM_DISPLACED** in parallel on fixed RelVal samples (ttbar+PU200 for the prompt algos, displacedSUSY+PU200 for the displaced ones), making the standard plots with makeHists.csh. It then calls test/L1TKComparisonTest.py, which compares six performance metrics per algo (combined efficiency, tracks/event, fake & duplicate rates, z0 resolution) with reference values. The number of events decides the comparison:
