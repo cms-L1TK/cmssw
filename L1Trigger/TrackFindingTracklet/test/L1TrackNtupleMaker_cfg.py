@@ -26,7 +26,7 @@ GEOMETRY = "D121"
 # 'HYBRID_SIM' prompt tracklet reco + (NEWKF) Track Processing simulation (4 param fit)
 # 'HYBRID_SIM_DISPLACED' displaced tracklet reco + (NEWKF) Track Processing simulation (5 param fit)
 # (Or legacy algos 'TMTT' or 'TRACKLET').
-L1TRKALGO = 'HYBRID'
+L1TRKALGO = 'HYBRID_NEWKF'
 
 # Remake TTClusters, TTStubs & their truth association?
 REMAKE_CLUSSTUB = False
@@ -118,9 +118,7 @@ process.source.inputCommands = cms.untracked.vstring()
 process.source.inputCommands.append('keep *_*_*_*')
 process.source.inputCommands.append('drop  *_*TTTrack*_*_*')
 
-# Use skipEvents to select particular single events for test vectors
-#process.source.skipEvents = cms.untracked.uint32(11)
-
+# Set up histogramming service
 process.TFileService = cms.Service("TFileService", fileName = cms.string(options.outputFile), closeFileFast = cms.untracked.bool(True))
 process.Timing = cms.Service("Timing", summaryOnly = cms.untracked.bool(True))
 
@@ -186,6 +184,8 @@ elif (L1TRKALGO == 'HYBRID_NEWKF' or L1TRKALGO == 'HYBRID_REDUCED'):
     from L1Trigger.TrackFindingTracklet.Customize_cff import *
     if (L1TRKALGO == 'HYBRID_NEWKF'):
         swConfig( process )
+        # Use this instead of doing bit-accurate FW comparisons.
+        # fwConfig( process )
 
         # -- Options to debug z0 resolution
         # -- Don't cheat to improve z0 resolution by using TTStubs in place of Tracklet output.
