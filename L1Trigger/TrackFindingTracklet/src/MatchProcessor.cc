@@ -245,7 +245,6 @@ void MatchProcessor::execute(unsigned int iSector, double phimin) {
     3) Readout match from ME and send to match calculator
 
     However, for the pipelining to work in HLS these blocks are executed in reverse order
-    
   */
 
   //bool print = getName() == "MP_D1PHIB" && iSector == 3;
