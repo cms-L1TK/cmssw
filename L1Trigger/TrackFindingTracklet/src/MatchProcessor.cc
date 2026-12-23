@@ -210,6 +210,8 @@ void MatchProcessor::read_input_mems(bool& read_is_valid,
     }
   }
 
+  if (not any_mem_hasdata) read_imem = 0;
+
   imem = iMem[read_imem];
   ipage = iPage[read_imem];
 
@@ -218,7 +220,7 @@ void MatchProcessor::read_input_mems(bool& read_is_valid,
       // All entries in the memory[read_imem] have been read out
       // Prepare to move to the next non-empty memory
       read_addr = 0;
-      mem_hasdata[any_mem_hasdata ? read_imem : 0] = false;  // set the current lowest 1 bit to 0
+      mem_hasdata[read_imem] = false;  // set the current lowest 1 bit to 0
     } else {
       read_addr = read_addr_next;
     }
