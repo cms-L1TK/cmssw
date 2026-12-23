@@ -65,13 +65,13 @@ namespace trklet {
     // processing & memory modules, wiring, etc.
     std::string const& fitPatternFile() const { return fitPatternFile_; }
     std::string const& processingModulesFile() const { return processingModulesFile_; }
-    std::string const& processingModulesFullPath() const { return edm::FileInPath(processingModulesFile()).fullPath(); }
+    std::string processingModulesFullPath() const { return edm::FileInPath(processingModulesFile()).fullPath(); }
     std::string const& memoryModulesFile() const { return memoryModulesFile_; }
-    std::string const& memoryModulesFullPath() const { return edm::FileInPath(memoryModulesFile()).fullPath(); }
+    std::string memoryModulesFullPath() const { return edm::FileInPath(memoryModulesFile()).fullPath(); }
     std::string const& wiresFile() const { return wiresFile_; }
-    std::string const& wiresFullPath() const { return edm::FileInPath(wiresFile()).fullPath(); }
+    std::string wiresFullPath() const { return edm::FileInPath(wiresFile()).fullPath(); }
     std::string const& wiresJSONFile() const { return wiresJSONFile_; }
-    std::string const& wiresJSONFullPath() const { return edm::FileInPath(wiresJSONFile()).fullPath(); }
+    std::string wiresJSONFullPath() const { return edm::FileInPath(wiresJSONFile()).fullPath(); }
 
     void setFitPatternFile(const std::string& fitPatternFileName) { fitPatternFile_ = fitPatternFileName; }
     void setProcessingModulesFile(const std::string& processingModulesFileName) {
