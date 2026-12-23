@@ -210,7 +210,8 @@ void MatchProcessor::read_input_mems(bool& read_is_valid,
     }
   }
 
-  if (not any_mem_hasdata) read_imem = 0;
+  if (not any_mem_hasdata)
+    read_imem = 0;
 
   imem = iMem[read_imem];
   ipage = iPage[read_imem];
