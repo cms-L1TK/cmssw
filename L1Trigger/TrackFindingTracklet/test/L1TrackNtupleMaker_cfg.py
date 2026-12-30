@@ -122,6 +122,10 @@ process.source.inputCommands.append('drop  *_*TTTrack*_*_*')
 process.TFileService = cms.Service("TFileService", fileName = cms.string(options.outputFile), closeFileFast = cms.untracked.bool(True))
 process.Timing = cms.Service("Timing", summaryOnly = cms.untracked.bool(True))
 
+# Run multithreaded
+# WARNING: set this to 1 if writing txt files.
+process.options.numberOfThreads = cms.untracked.uint32(2)
+
 ############################################################
 # DTC emulation
 ############################################################
