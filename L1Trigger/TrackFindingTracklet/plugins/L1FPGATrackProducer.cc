@@ -9,7 +9,7 @@
 #include "FWCore/PluginManager/interface/ModuleDef.h"
 #include "FWCore/Framework/interface/MakerMacros.h"
 //
-#include "FWCore/Framework/interface/one/EDProducer.h"
+#include "FWCore/Framework/interface/stream/EDProducer.h"
 #include "FWCore/Framework/interface/Event.h"
 #include "FWCore/Framework/interface/ESHandle.h"
 #include "FWCore/Framework/interface/EventSetup.h"
@@ -135,11 +135,15 @@ public:
   }
 };
 
-class L1FPGATrackProducer : public edm::one::EDProducer<edm::one::WatchRuns> {
+class L1FPGATrackProducer : public edm::stream::EDProducer<edm::stream::WatchRuns> {
 public:
-  /// Constructor/destructor
   explicit L1FPGATrackProducer(const edm::ParameterSet& iConfig);
   ~L1FPGATrackProducer() override;
+
+  void beginStream(edm::StreamID id) override;
+  void beginRun(const edm::Run& run, const edm::EventSetup& iSetup) override;
+  void endRun(edm::Run const&, edm::EventSetup const&) override;
+  void produce(edm::Event& iEvent, const edm::EventSetup& iSetup) override;
 
 private:
   int eventnum;
@@ -209,12 +213,6 @@ private:
   const edm::ESGetToken<TrackerTopology, TrackerTopologyRcd> esGetTokenTTopo_;
   const edm::ESGetToken<trklet::Setup, trackerDTC::SetupRcd> esGetTokenSetup_;
   const edm::ESGetToken<hph::Setup, trackerDTC::SetupRcd> esGetTokenHPH_;
-
-  /// ///////////////// ///
-  /// MANDATORY METHODS ///
-  void beginRun(const edm::Run& run, const edm::EventSetup& iSetup) override;
-  void endRun(edm::Run const&, edm::EventSetup const&) override;
-  void produce(edm::Event& iEvent, const edm::EventSetup& iSetup) override;
 };
 
 //////////////
@@ -330,12 +328,20 @@ L1FPGATrackProducer::~L1FPGATrackProducer() {
   }
 }
 
-///////END RUN
-//
-void L1FPGATrackProducer::endRun(const edm::Run& run, const edm::EventSetup& iSetup) { eventProcessor.printSummary(); }
+////////////////
+// BEGIN STREAM
+void L1FPGATrackProducer::beginStream(edm::StreamID id) {
+  // Text file writing does not yet support multi-threading.
+  bool multiThreaded = id.value() > 0;
+  bool writing = settings_.writeMem() || settings_.writeTable() || settings_.writeConfig();
+  if (multiThreaded && writing) {
+    throw cms::Exception("Configuration") << "Txt file writing does not yet support multithreading"
+                                          << " -- please set process.options.numberOfThreads = 1";
+  }
+}
 
 ////////////
-// BEGIN JOB
+// BEGIN RUN
 void L1FPGATrackProducer::beginRun(const edm::Run& run, const edm::EventSetup& iSetup) {
   ////////////////////////
   // GET MAGNETIC FIELD //
@@ -352,6 +358,10 @@ void L1FPGATrackProducer::beginRun(const edm::Run& run, const edm::EventSetup& i
   // initialize the tracklet event processing (this sets all the processing & memory modules, wiring, etc)
   eventProcessor.init(settings_, setup_);
 }
+
+///////END RUN
+//
+void L1FPGATrackProducer::endRun(const edm::Run& run, const edm::EventSetup& iSetup) { eventProcessor.printSummary(); }
 
 //////////
 // PRODUCE
