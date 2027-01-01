@@ -192,7 +192,7 @@ void TrackletConfigBuilder::setDTCphirange(const Setup* setup) {
 
 //--- Helper fcn. to get the layers/disks for a seed
 
-std::pair<unsigned int, unsigned int> TrackletConfigBuilder::seedLayers(unsigned int iSeed) {
+std::pair<unsigned int, unsigned int> TrackletConfigBuilder::seedLayers(unsigned int iSeed) const {
   return std::pair<unsigned int, unsigned int>(settings_.seedlayers(0, iSeed), settings_.seedlayers(1, iSeed));
 }
 
@@ -242,7 +242,7 @@ void TrackletConfigBuilder::initGeom() {
 
 //--- Helper fcn to get the radii of the two layers in a seed
 
-std::pair<double, double> TrackletConfigBuilder::seedRadii(unsigned int iseed) {
+std::pair<double, double> TrackletConfigBuilder::seedRadii(unsigned int iseed) const {
   std::pair<unsigned int, unsigned int> seedlayers = seedLayers(iseed);
 
   unsigned int l1 = seedlayers.first;
@@ -267,7 +267,7 @@ std::pair<double, double> TrackletConfigBuilder::seedRadii(unsigned int iseed) {
 
 //--- Helper function to determine if a pair of VM memories form valid TE
 
-bool TrackletConfigBuilder::validTEPair(unsigned int iseed, unsigned int iTE1, unsigned int iTE2) {
+bool TrackletConfigBuilder::validTEPair(unsigned int iseed, unsigned int iTE1, unsigned int iTE2) const {
   double rinvmin = 999.9;
   double rinvmax = -999.9;
 
@@ -338,8 +338,10 @@ void TrackletConfigBuilder::buildTC() {
 
 //--- Helper fcn to return the phi range of a projection of a tracklet from a TC
 
-std::pair<double, double> TrackletConfigBuilder::seedPhiRange(double rproj, unsigned int iSeed, unsigned int iTC) {
-  std::vector<std::vector<unsigned int> >& TCs = TC_[iSeed];
+std::pair<double, double> TrackletConfigBuilder::seedPhiRange(double rproj,
+                                                              unsigned int iSeed,
+                                                              unsigned int iTC) const {
+  const std::vector<std::vector<unsigned int> >& TCs = TC_[iSeed];
 
   std::pair<double, double> seedradii = seedRadii(iSeed);
 
@@ -469,7 +471,7 @@ void TrackletConfigBuilder::buildProjections() {
 //--- Helper function to calculate the phi position of a seed at radius r that is formed
 //--- by two stubs at (r1,phi1) and (r2, phi2)
 
-double TrackletConfigBuilder::phi(double r1, double phi1, double r2, double phi2, double r) {
+double TrackletConfigBuilder::phi(double r1, double phi1, double r2, double phi2, double r) const {
   double rhoinv = rinv(r1, phi1, r2, phi2);
   if (std::abs(rhoinv) > rinvmax_) {
     rhoinv = rinvmax_ * rhoinv / std::abs(rhoinv);
@@ -479,12 +481,15 @@ double TrackletConfigBuilder::phi(double r1, double phi1, double r2, double phi2
 
 //--- Helper function to calculate rinv for two stubs at (r1,phi1) and (r2,phi2)
 
-double TrackletConfigBuilder::rinv(double r1, double phi1, double r2, double phi2) {
+double TrackletConfigBuilder::rinv(double r1, double phi1, double r2, double phi2) const {
   double deltaphi = phi1 - phi2;
   return 2 * sin(deltaphi) / sqrt(r2 * r2 + r1 * r1 - 2 * r1 * r2 * cos(deltaphi));
 }
 
-void TrackletConfigBuilder::setLayDiskStr(string& layerdisk1, string& layerdisk2, string& layerdisk3, string seed) {
+void TrackletConfigBuilder::setLayDiskStr(string& layerdisk1,
+                                          string& layerdisk2,
+                                          string& layerdisk3,
+                                          const string& seed) const {
   layerdisk1 = seed.substr(0, 2);
   layerdisk2 = seed.substr(2, 2);
   layerdisk3 = seed.substr(4, 2);

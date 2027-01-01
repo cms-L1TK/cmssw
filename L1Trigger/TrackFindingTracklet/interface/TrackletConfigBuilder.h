@@ -36,9 +36,6 @@ namespace trklet {
     // memories and processing modules
     //
 
-    // Separate displaced seed string into layers/disks
-    void setLayDiskStr(std::string& layerdisk1, std::string& layerdisk2, std::string& layerdisk3, std::string seed);
-
     //Seed string, eg. L1L2
     std::string iSeedStr(unsigned int iSeed) const;
 
@@ -113,33 +110,39 @@ namespace trklet {
     //
     // Helper function to determine if a pair of VM memories form valid TE
     //
-    bool validTEPair(unsigned int iseed, unsigned int iTE1, unsigned int iTE2);
+    bool validTEPair(unsigned int iseed, unsigned int iTE1, unsigned int iTE2) const;
 
     //
     // Helper fcn. to get the layers/disks for a seed
     //
-    std::pair<unsigned int, unsigned int> seedLayers(unsigned int iSeed);
+    std::pair<unsigned int, unsigned int> seedLayers(unsigned int iSeed) const;
 
     //
     // Helper fcn to get the radii of the two layers in a seed
     //
-    std::pair<double, double> seedRadii(unsigned int iseed);
+    std::pair<double, double> seedRadii(unsigned int iseed) const;
 
     //
     // Helper fcn to return the phi range of a projection of a tracklet from a TC
     //
-    std::pair<double, double> seedPhiRange(double rproj, unsigned int iSeed, unsigned int iTC);
+    std::pair<double, double> seedPhiRange(double rproj, unsigned int iSeed, unsigned int iTC) const;
 
     //
     // Helper function to calculate the phi position of a seed at radius r that is formed
     // by two stubs at (r1,phi1) and (r2, phi2)
     //
-    double phi(double r1, double phi1, double r2, double phi2, double r);
+    double phi(double r1, double phi1, double r2, double phi2, double r) const;
 
     //
     // Helper function to calculate rinv for two stubs at (r1,phi1) and (r2,phi2)
     //
-    double rinv(double r1, double phi1, double r2, double phi2);
+    double rinv(double r1, double phi1, double r2, double phi2) const;
+
+    // Separate displaced seed string into layers/disks
+    void setLayDiskStr(std::string& layerdisk1,
+                       std::string& layerdisk2,
+                       std::string& layerdisk3,
+                       const std::string& seed) const;
 
     //StubPair Name
     std::string SPName(unsigned int l1,
