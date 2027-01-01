@@ -9,6 +9,9 @@
 #include <cmath>
 #include <vector>
 
+// Represents stub by floating point info
+// + one word representing all the digitized variables.
+
 namespace trklet {
 
   class L1TStub {
