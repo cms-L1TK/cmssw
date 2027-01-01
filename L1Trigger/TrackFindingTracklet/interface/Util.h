@@ -62,8 +62,7 @@ namespace trklet {
   // Convert string of upper-case hex digits (of <= 64 bits) to integer.
   inline uint64_t convertHexToInt(const std::string& hexstring) {
     if (hexstring.size() > 16) {
-      throw cms::Exception("Inconsistency")
-          << __FILE__ << " " << __LINE__ << " hex string too long: " << hexstring;
+      throw cms::Exception("Inconsistency") << __FILE__ << " " << __LINE__ << " hex string too long: " << hexstring;
     }
     uint64_t result = 0;
     for (char c : hexstring) {

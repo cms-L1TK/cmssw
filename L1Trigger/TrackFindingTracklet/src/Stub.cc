@@ -39,8 +39,8 @@ Stub::Stub(L1TStub& stub, Settings const& settings, Globals& globals) : settings
     nrbits = 6;
   }
 
-  constexpr int expectStubWidth = 36; // From DTC excluding layer & valid bits
-  
+  constexpr int expectStubWidth = 36;  // From DTC excluding layer & valid bits
+
   assert(nndbits + nbendbits + nalphabits + nrbits + nzbits + nphibits == expectStubWidth);
 
   if (nstubwordbits != expectStubWidth) {
@@ -51,7 +51,7 @@ Stub::Stub(L1TStub& stub, Settings const& settings, Globals& globals) : settings
   auto field = [&](int pos, int nbits) -> int {
     return static_cast<int>((stubword >> pos) & ((uint64_t(1) << nbits) - 1));
   };
-  
+
   const int bendpos = 0;
   const int alphapos = bendpos + nbendbits;
   const int phipos = alphapos + nalphabits;
@@ -63,7 +63,7 @@ Stub::Stub(L1TStub& stub, Settings const& settings, Globals& globals) : settings
   int newphi = field(phipos, nphibits);
   int newz = field(zpos, nzbits);
   int newr = field(rpos, nrbits);
-    
+
   if (layerdisk_ < N_LAYER) {
     if (newr >= (1 << (nrbits - 1)))
       newr = newr - (1 << nrbits);
@@ -74,7 +74,7 @@ Stub::Stub(L1TStub& stub, Settings const& settings, Globals& globals) : settings
 
   if (nalphabits > 0 && newalpha >= (1 << (nalphabits - 1)))
     newalpha = newalpha - (1 << nalphabits);
-  
+
   l1tstub_ = &stub;
 
   bend_.set(newbend, nbendbits, true, __LINE__, __FILE__);
