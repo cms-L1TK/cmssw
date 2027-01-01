@@ -7,6 +7,7 @@
 #include <cmath>
 #include <string>
 #include <algorithm>
+#include <cstdint>
 #include <sys/types.h>
 #include <sys/stat.h>
 
@@ -15,7 +16,7 @@
 
 namespace trklet {
 
-  //Converts string in binary to hex (used in writing out memory content)
+  //Convert string from binary to lower case hex representation with leading 0x
   inline std::string hexFormat(const std::string& binary) {
     std::stringstream ss;
 
@@ -37,6 +38,46 @@ namespace trklet {
     std::string str = ss.str() + "x0";
     std::reverse(str.begin(), str.end());
     return str;
+  }
+
+  // Convert string of upper-case hex digits to binary.
+  inline std::string convertHexToBin(const std::string& stubwordhex) {
+    std::string stubwordbin(stubwordhex.size() * 4, '0');
+    for (size_t i = 0; i < stubwordhex.size(); ++i) {
+      unsigned int digit;
+      char c = stubwordhex[i];
+      if (c >= '0' && c <= '9')
+        digit = c - '0';
+      else if (c >= 'A' && c <= 'F')
+        digit = c - 'A' + 10;
+      else
+        throw cms::Exception("Inconsistency")
+            << __FILE__ << " " << __LINE__ << " hex string format invalid: " << stubwordhex;
+      for (int b = 3; b >= 0; --b)
+        stubwordbin[i * 4 + b] = ((digit >> (3 - b)) & 1) ? '1' : '0';
+    }
+    return stubwordbin;
+  }
+
+  // Convert string of upper-case hex digits (of <= 64 bits) to integer.
+  inline uint64_t convertHexToInt(const std::string& hexstring) {
+    if (hexstring.size() > 16) {
+      throw cms::Exception("Inconsistency")
+          << __FILE__ << " " << __LINE__ << " hex string too long: " << hexstring;
+    }
+    uint64_t result = 0;
+    for (char c : hexstring) {
+      unsigned int digit;
+      if (c >= '0' && c <= '9')
+        digit = c - '0';
+      else if (c >= 'A' && c <= 'F')
+        digit = c - 'A' + 10;
+      else
+        throw cms::Exception("Inconsistency")
+            << __FILE__ << " " << __LINE__ << " hex string format invalid: " << hexstring;
+      result = (result << 4) | digit;
+    }
+    return result;
   }
 
   inline double bendstrip(double r, double rinv, double stripPitch, double sensorSpacing) {
@@ -70,52 +111,6 @@ namespace trklet {
     double dr = r2 - r1;
 
     return 2.0 * sin(dphi) / dr / sqrt(1.0 + 2 * r1 * r2 * (1.0 - cos(dphi)) / (dr * dr));
-  }
-
-  inline std::string convertHexToBin(const std::string& stubwordhex) {
-    std::string stubwordbin = "";
-
-    for (char word : stubwordhex) {
-      std::string hexword = "";
-      if (word == '0')
-        hexword = "0000";
-      else if (word == '1')
-        hexword = "0001";
-      else if (word == '2')
-        hexword = "0010";
-      else if (word == '3')
-        hexword = "0011";
-      else if (word == '4')
-        hexword = "0100";
-      else if (word == '5')
-        hexword = "0101";
-      else if (word == '6')
-        hexword = "0110";
-      else if (word == '7')
-        hexword = "0111";
-      else if (word == '8')
-        hexword = "1000";
-      else if (word == '9')
-        hexword = "1001";
-      else if (word == 'A')
-        hexword = "1010";
-      else if (word == 'B')
-        hexword = "1011";
-      else if (word == 'C')
-        hexword = "1100";
-      else if (word == 'D')
-        hexword = "1101";
-      else if (word == 'E')
-        hexword = "1110";
-      else if (word == 'F')
-        hexword = "1111";
-      else {
-        throw cms::Exception("Inconsistency")
-            << __FILE__ << " " << __LINE__ << " hex string format invalid: " << stubwordhex;
-      }
-      stubwordbin += hexword;
-    }
-    return stubwordbin;
   }
 
   inline int ilog2(double factor) {

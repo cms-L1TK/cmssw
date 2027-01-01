@@ -7,7 +7,7 @@
 #include "DataFormats/Math/interface/deltaPhi.h"
 
 #include <cmath>
-#include <bitset>
+#include <cstdint>
 
 using namespace std;
 using namespace trklet;
@@ -17,7 +17,9 @@ Stub::Stub(Settings const& settings) : settings_(settings) {}
 Stub::Stub(L1TStub& stub, Settings const& settings, Globals& globals) : settings_(settings) {
   const string& stubwordhex = stub.stubword();
 
-  const string stubwordbin = convertHexToBin(stubwordhex);
+  // The stub word, with its first hex digit as the most significant bits.
+  const uint64_t stubword = convertHexToInt(stubwordhex);
+  const int nstubwordbits = 4 * stubwordhex.size();
 
   layerdisk_ = stub.layerdisk();
 
@@ -37,31 +39,42 @@ Stub::Stub(L1TStub& stub, Settings const& settings, Globals& globals) : settings
     nrbits = 6;
   }
 
-  assert(nndbits + nbendbits + nalphabits + nrbits + nzbits + nphibits == 36);
+  constexpr int expectStubWidth = 36; // From DTC excluding layer & valid bits
+  
+  assert(nndbits + nbendbits + nalphabits + nrbits + nzbits + nphibits == expectStubWidth);
 
-  bitset<32> rbits(stubwordbin.substr(nndbits, nrbits));
-  bitset<32> zbits(stubwordbin.substr(nrbits + nndbits, nzbits));
-  bitset<32> phibits(stubwordbin.substr(nrbits + nzbits + nndbits, nphibits));
-  bitset<32> alphabits(stubwordbin.substr(nphibits + nzbits + nrbits + nndbits, nalphabits));
-  bitset<32> bendbits(stubwordbin.substr(nphibits + nzbits + nrbits + nalphabits + nndbits, nbendbits));
+  if (nstubwordbits != expectStubWidth) {
+    throw cms::Exception("Inconsistency") << __FILE__ << " " << __LINE__ << " stub word wrong length: " << stubwordhex;
+  }
 
-  int newbend = bendbits.to_ulong();
-  int newr = rbits.to_ulong();
+  // Extract the field from bit range pos to pos+nbits-1 inclusive, where bit 0 is the LSB (right-most-bit).
+  auto field = [&](int pos, int nbits) -> int {
+    return static_cast<int>((stubword >> pos) & ((uint64_t(1) << nbits) - 1));
+  };
+  
+  const int bendpos = 0;
+  const int alphapos = bendpos + nbendbits;
+  const int phipos = alphapos + nalphabits;
+  const int zpos = phipos + nphibits;
+  const int rpos = zpos + nzbits;
+
+  int newbend = field(bendpos, nbendbits);
+  int newalpha = field(alphapos, nalphabits);
+  int newphi = field(phipos, nphibits);
+  int newz = field(zpos, nzbits);
+  int newr = field(rpos, nrbits);
+    
   if (layerdisk_ < N_LAYER) {
     if (newr >= (1 << (nrbits - 1)))
       newr = newr - (1 << nrbits);
   }
 
-  int newz = zbits.to_ulong();
   if (newz >= (1 << (nzbits - 1)))
     newz = newz - (1 << nzbits);
 
-  int newphi = phibits.to_ulong();
-
-  int newalpha = alphabits.to_ulong();
   if (nalphabits > 0 && newalpha >= (1 << (nalphabits - 1)))
     newalpha = newalpha - (1 << nalphabits);
-
+  
   l1tstub_ = &stub;
 
   bend_.set(newbend, nbendbits, true, __LINE__, __FILE__);
