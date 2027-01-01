@@ -258,7 +258,7 @@ public:
     return *this;
   }
 
-  // conversion: to string
+  // conversion: to string of binary representation
   std::string str() const { return bs_.to_string().substr(S_ - size_, S_); }
 
   // conversion: range based to string
