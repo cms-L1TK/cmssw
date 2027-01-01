@@ -11,6 +11,9 @@
 #include "L1Trigger/TrackFindingTracklet/interface/Util.h"
 #include "L1Trigger/TrackFindingTracklet/interface/Settings.h"
 
+// Represents stub by digitized data of individual fields,
+// such as r,phi,z ...
+
 namespace trklet {
 
   class Globals;
@@ -25,6 +28,7 @@ namespace trklet {
 
     FPGAWord iphivmFineBins(int VMbits, int finebits) const;
 
+    // Return binary representation with field separators
     std::string str() const {
       if (layer_.value() != -1) {
         return r_.str() + "|" + z_.str() + "|" + phi_.str() + "|" + bend_.str();
