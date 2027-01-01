@@ -1,4 +1,5 @@
 // Globals: holds "global" variables such as the IMATH_TrackletCalculators
+// N.B. Each stream gets its own copy of Globals.
 #ifndef L1Trigger_TrackFindingTracklet_interface_Globals_h
 #define L1Trigger_TrackFindingTracklet_interface_Globals_h
 

@@ -9,7 +9,7 @@
 #include "FWCore/PluginManager/interface/ModuleDef.h"
 #include "FWCore/Framework/interface/MakerMacros.h"
 //
-#include "FWCore/Framework/interface/one/EDProducer.h"
+#include "FWCore/Framework/interface/stream/EDProducer.h"
 #include "FWCore/Framework/interface/Event.h"
 #include "FWCore/Framework/interface/ESHandle.h"
 #include "FWCore/Framework/interface/EventSetup.h"
@@ -111,6 +111,7 @@
 #include <string>
 #include <iostream>
 #include <fstream>
+#include <unordered_map>
 
 //////////////////////////////
 //                          //
@@ -118,28 +119,15 @@
 //                          //
 //////////////////////////////
 
-/////////////////////////////////////
-// this class is needed to make a map
-// between different types of stubs
-struct L1TStubCompare {
+class L1FPGATrackProducer : public edm::stream::EDProducer<edm::stream::WatchRuns> {
 public:
-  bool operator()(const trklet::L1TStub& a, const trklet::L1TStub& b) const {
-    if (a.x() != b.x())
-      return (b.x() > a.x());
-    else if (a.y() != b.y())
-      return (b.y() > a.y());
-    else if (a.z() != b.z())
-      return (a.z() > b.z());
-    else
-      return a.bend() > b.bend();
-  }
-};
-
-class L1FPGATrackProducer : public edm::one::EDProducer<edm::one::WatchRuns> {
-public:
-  /// Constructor/destructor
   explicit L1FPGATrackProducer(const edm::ParameterSet& iConfig);
   ~L1FPGATrackProducer() override;
+
+  void beginStream(edm::StreamID id) override;
+  void beginRun(const edm::Run& run, const edm::EventSetup& iSetup) override;
+  void endRun(edm::Run const&, edm::EventSetup const&) override;
+  void produce(edm::Event& iEvent, const edm::EventSetup& iSetup) override;
 
 private:
   int eventnum;
@@ -209,12 +197,6 @@ private:
   const edm::ESGetToken<TrackerTopology, TrackerTopologyRcd> esGetTokenTTopo_;
   const edm::ESGetToken<trklet::Setup, trackerDTC::SetupRcd> esGetTokenSetup_;
   const edm::ESGetToken<hph::Setup, trackerDTC::SetupRcd> esGetTokenHPH_;
-
-  /// ///////////////// ///
-  /// MANDATORY METHODS ///
-  void beginRun(const edm::Run& run, const edm::EventSetup& iSetup) override;
-  void endRun(edm::Run const&, edm::EventSetup const&) override;
-  void produce(edm::Event& iEvent, const edm::EventSetup& iSetup) override;
 };
 
 //////////////
@@ -330,12 +312,20 @@ L1FPGATrackProducer::~L1FPGATrackProducer() {
   }
 }
 
-///////END RUN
-//
-void L1FPGATrackProducer::endRun(const edm::Run& run, const edm::EventSetup& iSetup) { eventProcessor.printSummary(); }
+////////////////
+// BEGIN STREAM
+void L1FPGATrackProducer::beginStream(edm::StreamID id) {
+  // Text file writing does not yet support multi-threading.
+  bool multiThreaded = id.value() > 0;
+  bool writing = settings_.writeMem() || settings_.writeTable() || settings_.writeConfig();
+  if (multiThreaded && writing) {
+    throw cms::Exception("Configuration") << "Txt file writing does not yet support multithreading"
+                                          << " -- please set process.options.numberOfThreads = 1";
+  }
+}
 
 ////////////
-// BEGIN JOB
+// BEGIN RUN
 void L1FPGATrackProducer::beginRun(const edm::Run& run, const edm::EventSetup& iSetup) {
   ////////////////////////
   // GET MAGNETIC FIELD //
@@ -353,16 +343,17 @@ void L1FPGATrackProducer::beginRun(const edm::Run& run, const edm::EventSetup& i
   eventProcessor.init(settings_, setup_);
 }
 
+///////END RUN
+//
+void L1FPGATrackProducer::endRun(const edm::Run& run, const edm::EventSetup& iSetup) { eventProcessor.printSummary(); }
+
 //////////
 // PRODUCE
 void L1FPGATrackProducer::produce(edm::Event& iEvent, const edm::EventSetup& iSetup) {
-  typedef std::map<trklet::L1TStub,
-                   edm::Ref<edmNew::DetSetVector<TTStub<Ref_Phase2TrackerDigi_>>, TTStub<Ref_Phase2TrackerDigi_>>,
-                   L1TStubCompare>
+  typedef std::unordered_map<
+      unsigned int,
+      edm::Ref<edmNew::DetSetVector<TTStub<Ref_Phase2TrackerDigi_>>, TTStub<Ref_Phase2TrackerDigi_>>>
       stubMapType;
-  typedef std::map<unsigned int,
-                   edm::Ref<edmNew::DetSetVector<TTStub<Ref_Phase2TrackerDigi_>>, TTStub<Ref_Phase2TrackerDigi_>>>
-      stubIndexMapType;
   typedef edm::Ref<edmNew::DetSetVector<TTCluster<Ref_Phase2TrackerDigi_>>, TTCluster<Ref_Phase2TrackerDigi_>>
       TTClusterRef;
 
@@ -370,7 +361,6 @@ void L1FPGATrackProducer::produce(edm::Event& iEvent, const edm::EventSetup& iSe
   auto L1TkTracksForOutput = std::make_unique<std::vector<TTTrack<Ref_Phase2TrackerDigi_>>>();
 
   stubMapType stubMap;
-  stubIndexMapType stubIndexMap;
 
   ////////////
   // GET BS //
@@ -638,9 +628,7 @@ void L1FPGATrackProducer::produce(edm::Event& iEvent, const edm::EventSetup& iSe
                      assocTPs,
                      theStubIndex);
 
-          const trklet::L1TStub& lastStub = ev.lastStub();
-          stubMap[lastStub] = stubRef;
-          stubIndexMap[lastStub.uniqueIndex()] = stub.first;
+          stubMap[ev.lastStub().uniqueIndex()] = stubRef;
           theStubIndex++;
         }
       }
@@ -722,11 +710,10 @@ void L1FPGATrackProducer::produce(edm::Event& iEvent, const edm::EventSetup& iSe
       stubs.push_back(stubptr);
     }
 
-    stubMapType::const_iterator it;
-    stubIndexMapType::const_iterator itIndex;
+    stubMapType::const_iterator itIndex;
     for (const auto& itstubs : stubs) {
-      itIndex = stubIndexMap.find(itstubs.uniqueIndex());
-      if (itIndex != stubIndexMap.end()) {
+      itIndex = stubMap.find(itstubs.uniqueIndex());
+      if (itIndex != stubMap.end()) {
         aTrack.addStubRef(itIndex->second);
       } else {
         // can this ever happen?
@@ -776,7 +763,7 @@ void L1FPGATrackProducer::produce(edm::Event& iEvent, const edm::EventSetup& iSe
       stream.reserve(raw.size());
       for (const trklet::StubStreamData& stub : raw) {
         if (stub.valid())
-          stream.emplace_back(stubMap[stub.stub()], stub.dataBits());
+          stream.emplace_back(stubMap[stub.stub().uniqueIndex()], stub.dataBits());
         else
           stream.emplace_back();
       }
@@ -818,7 +805,7 @@ void L1FPGATrackProducer::produce(edm::Event& iEvent, const edm::EventSetup& iSe
           const int channel = offsetStub + layer;
           const trklet::StubStreamData& stub = streamsStubRaw[channel][frame];
           if (stub.valid())
-            streamsStub[channel].emplace_back(stubMap[stub.stub()], stub.dataBits());
+            streamsStub[channel].emplace_back(stubMap[stub.stub().uniqueIndex()], stub.dataBits());
           else
             streamsStub[channel].emplace_back();
         }

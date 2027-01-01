@@ -1,6 +1,6 @@
 #include "L1Trigger/TrackFindingTracklet/interface/FPGAWord.h"
 
-#include "FWCore/MessageLogger/interface/MessageLogger.h"
+#include "FWCore/Utilities/interface/Exception.h"
 
 using namespace std;
 using namespace trklet;
@@ -12,68 +12,45 @@ FPGAWord::FPGAWord(int value, int nbits, bool positive, int line, const char* fi
 }
 
 void FPGAWord::set(int value, int nbits, bool positive, int line, const char* file) {
+  if (positive && value < 0)
+    throwError("negative value for unsigned word", value, nbits, line, file);
+  if (nbits > kMaxNbits)
+    throwError("too many bits", value, nbits, line, file);
+  if (nbits <= 0)
+    throwError("too few bits", value, nbits, line, file);
+  if (positive) {
+    if (value >= (1 << nbits))
+      throwError("value too large", value, nbits, line, file);
+  } else {
+    if (value >= (1 << (nbits - 1)))
+      throwError("value too large", value, nbits, line, file);
+    if (value < -(1 << (nbits - 1)))
+      throwError("value too negative", value, nbits, line, file);
+  }
   value_ = value;
   nbits_ = nbits;
   positive_ = positive;
-  if (positive) {
-    if (value < 0) {
-      edm::LogProblem("Tracklet") << "FPGAWord got negative value:" << value << " (" << file << ":" << line << ")";
-    }
-    assert(value >= 0);
-  }
-  if (nbits >= 22) {
-    edm::LogPrint("Tracklet") << "FPGAWord got too many bits:" << nbits << " (" << file << ":" << line << ")";
-  }
-  assert(nbits < 22);
-  if (nbits <= 0) {
-    edm::LogPrint("Tracklet") << "FPGAWord got too few bits:" << nbits << " (" << file << ":" << line << ")";
-  }
-  assert(nbits > 0);
-  if (positive) {
-    if (value >= (1 << nbits)) {
-      if (file != nullptr) {
-        edm::LogProblem("Tracklet") << "value too large:" << value << " " << (1 << nbits) << " (" << file << ":" << line
-                                    << ")";
-      }
-    }
-    assert(value < (1 << nbits));
-  } else {
-    if (value >= (1 << (nbits - 1))) {
-      edm::LogProblem("Tracklet") << "value too large:" << value << " " << (1 << (nbits - 1)) - 1 << " (" << file << ":"
-                                  << line << ")";
-    }
-    assert(value < (1 << (nbits - 1)));
-    if (value < -(1 << (nbits - 1))) {
-      edm::LogProblem("Tracklet") << "value too negative:" << value << " " << -(1 << (nbits - 1)) << " (" << file << ":"
-                                  << line << ")";
-    }
-    assert(value >= -(1 << (nbits - 1)));
-  }
 }
 
 std::string FPGAWord::str() const {
-  const int nbit = nbits_;
-
-  if (!(nbit > 0 && nbit < 22))
-    edm::LogVerbatim("Tracklet") << "nbit: " << nbit;
-  if (nbit == -1)
-    return "?";
-  if (nbit == 0)
-    return "~";
+  if (nbits_ == -1)
+    throw cms::Exception("LogicError") << "Accessing str of non-initialized FPGA word";
 
   int valtmp = value_;
-  string str = "";
-  for (int i = 0; i < nbit; i++) {
-    str = ((valtmp & 1) ? "1" : "0") + str;
+  // Fill from the least significant bit, which is the last character.
+  string str(nbits_, '0');
+  for (int i = nbits_ - 1; i >= 0; i--) {
+    if (valtmp & 1)
+      str[i] = '1';
     valtmp >>= 1;
   }
 
   return str;
 }
 
-unsigned int FPGAWord::bits(unsigned int lsb, unsigned int nbit) const {
-  assert(lsb + nbit <= (unsigned int)nbits());
-  return (value_ >> lsb) & ((1 << nbit) - 1);
+unsigned int FPGAWord::bits(unsigned int lsb, unsigned int numbit) const {
+  assert(lsb + numbit <= (unsigned int)nbits());
+  return (value_ >> lsb) & ((1 << numbit) - 1);
 }
 
 bool FPGAWord::atExtreme() const {
@@ -85,4 +62,9 @@ bool FPGAWord::atExtreme() const {
 
 bool FPGAWord::operator==(const FPGAWord& other) const {
   return (value_ == other.value_) && (nbits_ == other.nbits_) && (positive_ == other.positive_);
+}
+
+void FPGAWord::throwError(const char* what, int value, int nbits, int line, const char* file) {
+  throw cms::Exception("LogicError") << "FPGAWord: " << what << " (value = " << value << ", nbits = " << nbits
+                                     << ") at " << (file != nullptr ? file : "unknown file") << ":" << line;
 }

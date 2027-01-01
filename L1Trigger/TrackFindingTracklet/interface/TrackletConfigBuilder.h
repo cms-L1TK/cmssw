@@ -29,21 +29,18 @@ namespace trklet {
     TrackletConfigBuilder(const Settings& settings, const Setup* setup = nullptr);
 
     //This method writes out the configuration as files
-    void writeAll(std::ostream& wires, std::ostream& memories, std::ostream& modules);
+    void writeAll(std::ostream& wires, std::ostream& memories, std::ostream& modules) const;
 
     //
     // The next group of fcn formats a string to write out names of different
     // memories and processing modules
     //
 
-    // Separate displaced seed string into layers/disks
-    void setLayDiskStr(std::string& layerdisk1, std::string& layerdisk2, std::string& layerdisk3, std::string seed);
-
     //Seed string, eg. L1L2
     std::string iSeedStr(unsigned int iSeed) const;
 
     //Seed int value
-    unsigned int strSeedInt(std::string strSeed) const;
+    unsigned int strSeedInt(const std::string& strSeed) const;
 
     //TB string, AAAA or BBBB
     std::string iTBStr(unsigned int iTB) const;
@@ -113,33 +110,39 @@ namespace trklet {
     //
     // Helper function to determine if a pair of VM memories form valid TE
     //
-    bool validTEPair(unsigned int iseed, unsigned int iTE1, unsigned int iTE2);
+    bool validTEPair(unsigned int iseed, unsigned int iTE1, unsigned int iTE2) const;
 
     //
     // Helper fcn. to get the layers/disks for a seed
     //
-    std::pair<unsigned int, unsigned int> seedLayers(unsigned int iSeed);
+    std::pair<unsigned int, unsigned int> seedLayers(unsigned int iSeed) const;
 
     //
     // Helper fcn to get the radii of the two layers in a seed
     //
-    std::pair<double, double> seedRadii(unsigned int iseed);
+    std::pair<double, double> seedRadii(unsigned int iseed) const;
 
     //
     // Helper fcn to return the phi range of a projection of a tracklet from a TC
     //
-    std::pair<double, double> seedPhiRange(double rproj, unsigned int iSeed, unsigned int iTC);
+    std::pair<double, double> seedPhiRange(double rproj, unsigned int iSeed, unsigned int iTC) const;
 
     //
     // Helper function to calculate the phi position of a seed at radius r that is formed
     // by two stubs at (r1,phi1) and (r2, phi2)
     //
-    double phi(double r1, double phi1, double r2, double phi2, double r);
+    double phi(double r1, double phi1, double r2, double phi2, double r) const;
 
     //
     // Helper function to calculate rinv for two stubs at (r1,phi1) and (r2,phi2)
     //
-    double rinv(double r1, double phi1, double r2, double phi2);
+    double rinv(double r1, double phi1, double r2, double phi2) const;
+
+    // Separate displaced seed string into layers/disks
+    void setLayDiskStr(std::string& layerdisk1,
+                       std::string& layerdisk2,
+                       std::string& layerdisk3,
+                       const std::string& seed) const;
 
     //StubPair Name
     std::string SPName(unsigned int l1,
@@ -218,37 +221,37 @@ namespace trklet {
     //
     // This group of methods are used to print out the configuration as a file
     //
-    void writeProjectionMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeProjectionMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeMergedProjectionMemories(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeMergedProjectionMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeSPDMemories(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeSPDMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeFMMemories(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeFMMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeFMMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeFMMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeASMemories(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeASMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeASMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeASMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeVMSMemories(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeVMSMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeVMSMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeVMSMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeTPARMemories(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeTPARMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeTPARMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeTPARMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeTFMemories(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeTFMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeTFMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeTFMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeCTMemories(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeCTMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeCTMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeCTMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeILMemories(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeILMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
     //
     //--- Store constants extracted from Settings

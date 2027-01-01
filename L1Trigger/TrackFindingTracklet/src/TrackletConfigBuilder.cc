@@ -68,6 +68,7 @@ TrackletConfigBuilder::TrackletConfigBuilder(const Settings& settings, const Set
     std::call_once(runOnce, &TrackletConfigBuilder::writeDTCphirange, this);
   }
 
+  // Displaced seed wiring map
   std::ifstream file(settings.wiresJSONFullPath().c_str());
   seedwires_ = nlohmann::ordered_json::parse(file, nullptr, true, true);
 }
@@ -192,7 +193,7 @@ void TrackletConfigBuilder::setDTCphirange(const Setup* setup) {
 
 //--- Helper fcn. to get the layers/disks for a seed
 
-std::pair<unsigned int, unsigned int> TrackletConfigBuilder::seedLayers(unsigned int iSeed) {
+std::pair<unsigned int, unsigned int> TrackletConfigBuilder::seedLayers(unsigned int iSeed) const {
   return std::pair<unsigned int, unsigned int>(settings_.seedlayers(0, iSeed), settings_.seedlayers(1, iSeed));
 }
 
@@ -242,7 +243,7 @@ void TrackletConfigBuilder::initGeom() {
 
 //--- Helper fcn to get the radii of the two layers in a seed
 
-std::pair<double, double> TrackletConfigBuilder::seedRadii(unsigned int iseed) {
+std::pair<double, double> TrackletConfigBuilder::seedRadii(unsigned int iseed) const {
   std::pair<unsigned int, unsigned int> seedlayers = seedLayers(iseed);
 
   unsigned int l1 = seedlayers.first;
@@ -267,7 +268,7 @@ std::pair<double, double> TrackletConfigBuilder::seedRadii(unsigned int iseed) {
 
 //--- Helper function to determine if a pair of VM memories form valid TE
 
-bool TrackletConfigBuilder::validTEPair(unsigned int iseed, unsigned int iTE1, unsigned int iTE2) {
+bool TrackletConfigBuilder::validTEPair(unsigned int iseed, unsigned int iTE1, unsigned int iTE2) const {
   double rinvmin = 999.9;
   double rinvmax = -999.9;
 
@@ -338,8 +339,10 @@ void TrackletConfigBuilder::buildTC() {
 
 //--- Helper fcn to return the phi range of a projection of a tracklet from a TC
 
-std::pair<double, double> TrackletConfigBuilder::seedPhiRange(double rproj, unsigned int iSeed, unsigned int iTC) {
-  std::vector<std::vector<unsigned int> >& TCs = TC_[iSeed];
+std::pair<double, double> TrackletConfigBuilder::seedPhiRange(double rproj,
+                                                              unsigned int iSeed,
+                                                              unsigned int iTC) const {
+  const std::vector<std::vector<unsigned int> >& TCs = TC_[iSeed];
 
   std::pair<double, double> seedradii = seedRadii(iSeed);
 
@@ -469,7 +472,7 @@ void TrackletConfigBuilder::buildProjections() {
 //--- Helper function to calculate the phi position of a seed at radius r that is formed
 //--- by two stubs at (r1,phi1) and (r2, phi2)
 
-double TrackletConfigBuilder::phi(double r1, double phi1, double r2, double phi2, double r) {
+double TrackletConfigBuilder::phi(double r1, double phi1, double r2, double phi2, double r) const {
   double rhoinv = rinv(r1, phi1, r2, phi2);
   if (std::abs(rhoinv) > rinvmax_) {
     rhoinv = rinvmax_ * rhoinv / std::abs(rhoinv);
@@ -479,12 +482,15 @@ double TrackletConfigBuilder::phi(double r1, double phi1, double r2, double phi2
 
 //--- Helper function to calculate rinv for two stubs at (r1,phi1) and (r2,phi2)
 
-double TrackletConfigBuilder::rinv(double r1, double phi1, double r2, double phi2) {
+double TrackletConfigBuilder::rinv(double r1, double phi1, double r2, double phi2) const {
   double deltaphi = phi1 - phi2;
   return 2 * sin(deltaphi) / sqrt(r2 * r2 + r1 * r1 - 2 * r1 * r2 * cos(deltaphi));
 }
 
-void TrackletConfigBuilder::setLayDiskStr(string& layerdisk1, string& layerdisk2, string& layerdisk3, string seed) {
+void TrackletConfigBuilder::setLayDiskStr(string& layerdisk1,
+                                          string& layerdisk2,
+                                          string& layerdisk3,
+                                          const string& seed) const {
   layerdisk1 = seed.substr(0, 2);
   layerdisk2 = seed.substr(2, 2);
   layerdisk3 = seed.substr(4, 2);
@@ -501,7 +507,7 @@ std::string TrackletConfigBuilder::iTBStr(unsigned int iTB) const {
 
 std::string TrackletConfigBuilder::iSeedStr(unsigned int iSeed) const { return settings_.seedName(iSeed); }
 
-unsigned int TrackletConfigBuilder::strSeedInt(std::string strSeed) const {
+unsigned int TrackletConfigBuilder::strSeedInt(const std::string& strSeed) const {
   for (unsigned int i = 0; i < N_SEED; i++)
     if (iSeedStr(i) == strSeed)
       return i;
@@ -630,7 +636,7 @@ std::string TrackletConfigBuilder::MPName(unsigned int ilayer, unsigned int ireg
 
 void TrackletConfigBuilder::writeMergedProjectionMemories(std::ostream& os,
                                                           std::ostream& memories,
-                                                          std::ostream& process) {
+                                                          std::ostream& process) const {
   // Writed the merged projection memories as produced by the ProjectionCalculator mdoels
   // MPROJ_L1L2ABC_L3PHIA) indicating that TP_L1L2A, TP_L1L2B, and TP_L1L2C are merged together
   //
@@ -712,7 +718,7 @@ void TrackletConfigBuilder::writeMergedProjectionMemories(std::ostream& os,
   }
 }
 
-void TrackletConfigBuilder::writeProjectionMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream&) {
+void TrackletConfigBuilder::writeProjectionMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream&) const {
   for (auto& [seed, seed_info] : seedwires_.items()) {
     for (auto& [region, region_info] : seed_info.items()) {  //TPD instance
       for (string proj : region_info["projections"]) {       // projection
@@ -814,7 +820,7 @@ std::string TrackletConfigBuilder::STName(unsigned int l1,
          iRegStr(ireg3, iseed) + "_" + numStr(count);
 }
 
-void TrackletConfigBuilder::writeFMMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) {
+void TrackletConfigBuilder::writeFMMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) const {
   // All FullMatch (e.g. FM_L2L3_L1PHIA) memories corresponding to a matches between stubs & tracklets
   // in a given region (e.g. L1PHIA) from all seeding layers, are written by a MC module (e.g. MC_L1PHIA).
   //
@@ -849,24 +855,24 @@ void TrackletConfigBuilder::writeFMMemories(std::ostream& os, std::ostream& memo
   }
 }
 
-void TrackletConfigBuilder::writeFMMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules) {
+void TrackletConfigBuilder::writeFMMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules) const {
   for (unsigned int iSeed = N_SEED_PROMPT; iSeed < N_SEED; iSeed++) {
     for (unsigned int ilayer = 0; ilayer < N_LAYER + N_DISK; ilayer++) {
       for (unsigned int iReg = 0; iReg < NRegions_[ilayer]; iReg++) {
-        if (matchport_[iSeed][ilayer] == -1)
+        if (matchport_.at(iSeed).at(ilayer) == -1)
           continue;
 
         memories << "FullMatch: FM_" << iSeedStr(iSeed) << "_" << LayerName(ilayer) << "PHI" << iTCStr(iReg) << " [36]"
                  << std::endl;
         os << "FM_" << iSeedStr(iSeed) << "_" << LayerName(ilayer) << "PHI" << iTCStr(iReg) << " input=> MP_"
            << LayerName(ilayer) << "PHI" << iTCStr(iReg) << ".matchout1 output=> FT_" << iSeedStr(iSeed) << ".fullmatch"
-           << matchport_[iSeed][ilayer] << "in" << iReg + 1 << std::endl;
+           << matchport_.at(iSeed).at(ilayer) << "in" << iReg + 1 << std::endl;
       }
     }
   }
 }
 
-void TrackletConfigBuilder::writeASMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules) {
+void TrackletConfigBuilder::writeASMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules) const {
   string layerdisk1_, layerdisk2_, layerdisk3_;
   map<string, int> mem_tracker;
 
@@ -963,7 +969,7 @@ void TrackletConfigBuilder::writeASMemoriesExt(std::ostream& os, std::ostream& m
   }
 }
 
-void TrackletConfigBuilder::writeASMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) {
+void TrackletConfigBuilder::writeASMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) const {
   // Each VMR writes AllStub memories (AS) for a single phi region (e.g. PHIC),
   // merging data from all DTCs related to this phi region. It does so by merging data from
   // the IL memories written by all IRs for this phi region. The wiring map lists all
@@ -1094,7 +1100,7 @@ void TrackletConfigBuilder::writeASMemories(std::ostream& os, std::ostream& memo
   }
 }
 
-void TrackletConfigBuilder::writeVMSMemories(std::ostream& os, std::ostream& memories, std::ostream&) {
+void TrackletConfigBuilder::writeVMSMemories(std::ostream& os, std::ostream& memories, std::ostream&) const {
   // Each VMR writes to Virtual Module memories ("VMS") to be used later by the ME or TE etc.
   // Memory VMSTE_L1PHIC9-12 is the memory for small phi region C in L1 for the TE module.
   // Numbers 9-12 correspond to the 4 VMs in this phi region.
@@ -1163,7 +1169,7 @@ void TrackletConfigBuilder::writeVMSMemories(std::ostream& os, std::ostream& mem
   }
 }
 
-void TrackletConfigBuilder::writeVMSMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream&) {
+void TrackletConfigBuilder::writeVMSMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream&) const {
   string layerdisk1_, layerdisk2_, layerdisk3_;
   map<string, int> mem_tracker;
 
@@ -1222,7 +1228,7 @@ void TrackletConfigBuilder::writeVMSMemoriesExt(std::ostream& os, std::ostream& 
   }
 }
 
-void TrackletConfigBuilder::writeTPARMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) {
+void TrackletConfigBuilder::writeTPARMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) const {
   // Each TC module (e.g. TC_L1L2A) stores helix params in a single TPAR memory of similar name
   // (e.g. TPAR_L1L2A). The TPAR is subsequently read by the TrackBuilder (FT).
 
@@ -1251,7 +1257,9 @@ void TrackletConfigBuilder::writeTPARMemories(std::ostream& os, std::ostream& me
   }
 }
 
-void TrackletConfigBuilder::writeTPARMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules) {
+void TrackletConfigBuilder::writeTPARMemoriesExt(std::ostream& os,
+                                                 std::ostream& memories,
+                                                 std::ostream& modules) const {
   for (unsigned int iSeed = N_SEED_PROMPT; iSeed < N_SEED; iSeed++) {
     for (unsigned int iTP = 0; iTP < NTC_[iSeed]; iTP++) {
       memories << "TrackletParameters: TPAR_" << iSeedStr(iSeed) << iTCStr(iTP) << " [56]" << std::endl;
@@ -1262,7 +1270,7 @@ void TrackletConfigBuilder::writeTPARMemoriesExt(std::ostream& os, std::ostream&
   }
 }
 
-void TrackletConfigBuilder::writeTFMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) {
+void TrackletConfigBuilder::writeTFMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) const {
   for (unsigned int iTB = 0; iTB < N_TB; iTB++) {
     memories << "TrackFit: TF_" << iTBStr(iTB) << " [126]" << std::endl;
     modules << "FitTrack: TB_" << iTBStr(iTB) << std::endl;
@@ -1270,7 +1278,7 @@ void TrackletConfigBuilder::writeTFMemories(std::ostream& os, std::ostream& memo
   }
 }
 
-void TrackletConfigBuilder::writeTFMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules) {
+void TrackletConfigBuilder::writeTFMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules) const {
   for (unsigned int iSeed = N_SEED_PROMPT; iSeed < N_SEED; iSeed++) {
     memories << "TrackFit: TF_" << iSeedStr(iSeed) << " [126]" << std::endl;
     modules << "FitTrack: FT_" << iSeedStr(iSeed) << std::endl;
@@ -1278,7 +1286,7 @@ void TrackletConfigBuilder::writeTFMemoriesExt(std::ostream& os, std::ostream& m
   }
 }
 
-void TrackletConfigBuilder::writeCTMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) {
+void TrackletConfigBuilder::writeCTMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) const {
   modules << "PurgeDuplicate: PD" << std::endl;
 
   memories << "CleanTrack: CT_AAAA"
@@ -1292,14 +1300,14 @@ void TrackletConfigBuilder::writeCTMemories(std::ostream& os, std::ostream& memo
      << " input=> PD.trackout output=>" << std::endl;
 }
 
-void TrackletConfigBuilder::writeCTMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules) {
+void TrackletConfigBuilder::writeCTMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules) const {
   for (unsigned int iSeed = N_SEED_PROMPT; iSeed < N_SEED; iSeed++) {
     memories << "CleanTrack: CT_" << iSeedStr(iSeed) << " [126]" << std::endl;
     os << "CT_" << iSeedStr(iSeed) << " input=> PD.trackout output=>" << std::endl;
   }
 }
 
-void TrackletConfigBuilder::writeILMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) {
+void TrackletConfigBuilder::writeILMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) const {
   // Each Input Router (IR) reads stubs from one DTC (e.g. PS10G_1) & sends them
   // to 4-8 InputLink (IL) memories (labelled PHIA-PHIH), each corresponding to a small
   // phi region of a nonant, for each tracklet layer (L1-L6 or D1-D5) that the DTC
@@ -1346,38 +1354,13 @@ void TrackletConfigBuilder::writeILMemories(std::ostream& os, std::ostream& memo
            << " input=> IR_" << dtcname << "_B.stubout output=> VMR_" << LayerName(layerdisk) << "PHI" << iTCStr(iReg)
            << ".stubin" << std::endl;
       }
-      //--- Original (buggy) code
-      /*
-      double phiminDTC = info.phimin; // Phi range of each DTC.
-      double phimaxDTC = info.phimax;
-
-      if (allStubs_[layerdisk][iReg].first > phimaxDTC && allStubs_[layerdisk][iReg].second < phiminDTC) 
-        continue;
-
-      // Phi region range must be entirely contained in this DTC to keep this connection.
-      if (allStubs_[layerdisk][iReg].second < phimaxDTC) {
-        memories << "InputLink: IL_" << LayerName(layerdisk) << "PHI" << iTCStr(iReg) << "_" << dtcname << "_A"
-                 << " [36]" << std::endl;
-        os << "IL_" << LayerName(layerdisk) << "PHI" << iTCStr(iReg) << "_" << dtcname << "_A"
-           << " input=> IR_" << dtcname << "_A.stubout output=> VMR_" << LayerName(layerdisk) << "PHI"
-           << iTCStr(iReg) << ".stubin" << std::endl;
-      }
-
-      if (allStubs_[layerdisk][iReg].first > phiminDTC) {
-        memories << "InputLink: IL_" << LayerName(layerdisk) << "PHI" << iTCStr(iReg) << "_" << dtcname << "_B"
-                 << " [36]" << std::endl;
-        os << "IL_" << LayerName(layerdisk) << "PHI" << iTCStr(iReg) << "_" << dtcname << "_B"
-           << " input=> IR_" << dtcname << "_B.stubout output=> VMR_" << LayerName(layerdisk) << "PHI"
-           << iTCStr(iReg) << ".stubin" << std::endl;
-      }
-*/
     }
   }
 }
 
 //--- Fill streams used to write wiring map to file
 
-void TrackletConfigBuilder::writeAll(std::ostream& wires, std::ostream& memories, std::ostream& modules) {
+void TrackletConfigBuilder::writeAll(std::ostream& wires, std::ostream& memories, std::ostream& modules) const {
   writeILMemories(wires, memories, modules);
   writeASMemories(wires, memories, modules);
   writeVMSMemories(wires, memories, modules);

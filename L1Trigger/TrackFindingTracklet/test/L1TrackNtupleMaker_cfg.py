@@ -120,7 +120,23 @@ process.source.inputCommands.append('drop  *_*TTTrack*_*_*')
 
 # Set up histogramming service
 process.TFileService = cms.Service("TFileService", fileName = cms.string(options.outputFile), closeFileFast = cms.untracked.bool(True))
+
+# Report total CPU
 process.Timing = cms.Service("Timing", summaryOnly = cms.untracked.bool(True))
+# Report CPU of each EDProducer in chain
+process.load("HLTrigger.Timer.FastTimerService_cfi")
+process.FastTimerService.printJobSummary = True
+process.MessageLogger.cerr.FastReport = cms.untracked.PSet(limit = cms.untracked.int32(-1))
+# Report accurately event throughput (to check multithread performance)
+process.load("HLTrigger.Timer.ThroughputService_cfi")
+process.ThroughputService.eventSkip = 20
+process.ThroughputService.eventClip = 20
+process.ThroughputService.eventResolution = 40
+process.MessageLogger.cerr.ThroughputService = cms.untracked.PSet(limit = cms.untracked.int32(-1))
+
+# Run multithreaded
+# WARNING: set this to 1 if writing txt files.
+process.options.numberOfThreads = cms.untracked.uint32(2)
 
 ############################################################
 # DTC emulation
