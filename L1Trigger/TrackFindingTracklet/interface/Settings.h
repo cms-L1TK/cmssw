@@ -548,7 +548,7 @@ namespace trklet {
     std::string processingModulesFile_;
     std::string memoryModulesFile_;
     std::string wiresFile_;
-    std::string wiresJSONFile_;
+    std::string wiresJSONFile_;  // Displaced seed wiring
 
     double rcrit_{55.0};  // critical radius for the hourglass configuration
 
