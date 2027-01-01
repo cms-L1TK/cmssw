@@ -29,7 +29,7 @@ namespace trklet {
     TrackletConfigBuilder(const Settings& settings, const Setup* setup = nullptr);
 
     //This method writes out the configuration as files
-    void writeAll(std::ostream& wires, std::ostream& memories, std::ostream& modules);
+    void writeAll(std::ostream& wires, std::ostream& memories, std::ostream& modules) const;
 
     //
     // The next group of fcn formats a string to write out names of different
@@ -40,7 +40,7 @@ namespace trklet {
     std::string iSeedStr(unsigned int iSeed) const;
 
     //Seed int value
-    unsigned int strSeedInt(std::string strSeed) const;
+    unsigned int strSeedInt(const std::string& strSeed) const;
 
     //TB string, AAAA or BBBB
     std::string iTBStr(unsigned int iTB) const;
@@ -221,37 +221,37 @@ namespace trklet {
     //
     // This group of methods are used to print out the configuration as a file
     //
-    void writeProjectionMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeProjectionMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeMergedProjectionMemories(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeMergedProjectionMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeSPDMemories(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeSPDMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeFMMemories(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeFMMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeFMMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeFMMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeASMemories(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeASMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeASMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeASMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeVMSMemories(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeVMSMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeVMSMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeVMSMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeTPARMemories(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeTPARMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeTPARMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeTPARMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeTFMemories(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeTFMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeTFMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeTFMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeCTMemories(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeCTMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeCTMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeCTMemoriesExt(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
-    void writeILMemories(std::ostream& os, std::ostream& memories, std::ostream& modules);
+    void writeILMemories(std::ostream& os, std::ostream& memories, std::ostream& modules) const;
 
     //
     //--- Store constants extracted from Settings
