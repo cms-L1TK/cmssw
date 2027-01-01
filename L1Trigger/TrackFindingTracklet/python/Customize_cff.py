@@ -20,6 +20,7 @@ def fwConfig(process):
   process.TrackFindingTrackletSetup.DR.UseTTStubs = True
   process.ProducerKF.EnableIntegerEmulation = True
   process.TrackFindingTrackletSetup.TQ.Enable = False
+  process.options.numberOfThreads = cms.untracked.uint32(1) # Keeps input event order.
 
 # configures track finding s/w to behave as a subchain of processing steps
 def reducedConfig(process):
